@@ -68,7 +68,7 @@ public partial class PageStats : ContentPage
         AjouterEntete(0, 5, "NET");
 
         AjouterLibelle(1, "Semaine");
-        AjouterLibelle(2, "Mois");
+        AjouterLibelle(2, "Mois en cours");
         AjouterLibelle(3, "Année · 52 sem.");
 
         _lignes[0] = (1, ValueLigne(1));
@@ -211,15 +211,10 @@ public partial class PageStats : ContentPage
     {
         try
         {
-            var premier = _semaine.Jours.FirstOrDefault();
+            // Le mois civil en cours, et non celui de la semaine consultee.
+            var aujourdhui = DateTime.Today;
 
-            if (premier is null
-                || !DateOnly.TryParseExact(premier.Date, SemaineApi.FormatDate, CultureInfo.InvariantCulture, DateTimeStyles.None, out var date))
-            {
-                return;
-            }
-
-            var mois = await _api.TotalMoisAsync(date.Year, date.Month);
+            var mois = await _api.TotalMoisAsync(aujourdhui.Year, aujourdhui.Month);
 
             Remplir(1, EnDuree(mois.Supplementaires), EnDuree(mois.Manquantes), EnDuree(mois.TotalTravaille));
         }

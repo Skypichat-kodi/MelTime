@@ -771,19 +771,13 @@ public partial class FenetrePrincipale : Window
     /// </summary>
     private async Task ChargerTotalMoisAsync()
     {
-        var premier = _semaine.Jours.FirstOrDefault();
-
-        if (premier is null
-            || !DateOnly.TryParseExact(premier.Date, SemaineApi.FormatDate, CultureInfo.InvariantCulture, DateTimeStyles.None, out var date))
-        {
-            TexteSupMois.Text = "—";
-            TexteManqueMois.Text = "—";
-            return;
-        }
+        // Le mois civil en cours, et non celui de la semaine consultee :
+        // c'est la reference dont on a besoin au quotidien.
+        var aujourdhui = DateTime.Today;
 
         try
         {
-            var total = await _api.TotalMoisAsync(date.Year, date.Month);
+            var total = await _api.TotalMoisAsync(aujourdhui.Year, aujourdhui.Month);
 
             TexteSupMois.Text = $"Heures Sup : {total.Supplementaires}";
             TexteManqueMois.Text = $"Manque : {total.Manquantes}";
