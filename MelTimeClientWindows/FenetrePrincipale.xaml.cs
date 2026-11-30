@@ -1392,6 +1392,52 @@ public partial class FenetrePrincipale : Window
     // Salaire et prix de l'heure
     // ------------------------------------------------------------------
 
+    /// <summary>Remplit la liste des modes de carence, une seule fois.</summary>
+    private void RemplirChoixCarence()
+    {
+        if (ChoixCarence.Items.Count > 0)
+        {
+            return;
+        }
+
+        ChoixCarence.Items.Add("Jamais");
+        ChoixCarence.Items.Add("À chaque arrêt");
+        ChoixCarence.Items.Add("Une fois par an");
+    }
+
+    /// <summary>
+    /// Enregistre le mode de carence des qu'il change : il conditionne le
+    /// calcul des arrets maladie cote service.
+    /// </summary>
+    private async void Carence_Modifiee(object sender, SelectionChangedEventArgs e)
+    {
+        if (_chargementReglages)
+        {
+            return;
+        }
+
+        _reglages.Carence = ChoixCarence.SelectedIndex switch
+        {
+            0 => CarenceMaladie.Jamais,
+            2 => CarenceMaladie.UneFoisParAn,
+            _ => CarenceMaladie.Toujours
+        };
+
+        try
+        {
+            await _api.EnregistrerReglagesAsync(_reglages);
+            TexteStatut.Text = "Carence enregistrée.";
+
+            await ChargerSemaineEnCoursAsync();
+            await ChargerTotalMoisAsync();
+            await ChargerSoldeAsync();
+        }
+        catch (Exception ex)
+        {
+            AfficherBandeau("Carence non enregistrée : " + ex.Message);
+        }
+    }
+
     private async Task ChargerReglagesAsync()
     {
         try
@@ -1402,6 +1448,14 @@ public partial class FenetrePrincipale : Window
 
             ChampSalaireBrut.Text = FormaterMontant(_reglages.SalaireBrut);
             ChampSalaireNet.Text = FormaterMontant(_reglages.SalaireNet);
+
+            RemplirChoixCarence();
+            ChoixCarence.SelectedIndex = (int)_reglages.Carence switch
+            {
+                0 => 0,
+                2 => 2,
+                _ => 1
+            };
         }
         catch (Exception)
         {

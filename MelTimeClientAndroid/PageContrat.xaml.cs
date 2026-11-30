@@ -45,6 +45,13 @@ public partial class PageContrat : ContentPage
         ChoixMinutes.SelectedIndex = Math.Min(11, (valeur % 60) / 5);
 
         ChampDebut.Date = profil.DebutContrat?.ToDateTime(TimeOnly.MinValue) ?? DateTime.Today;
+
+        ChoixCarence.Items.Add("Jamais");
+        ChoixCarence.Items.Add("À chaque arrêt");
+        ChoixCarence.Items.Add("Une fois par an");
+        ChoixCarence.SelectedIndex = 1;
+
+        Loaded += async (_, _) => await ChargerCarenceAsync();
     }
 
     /// <summary>Quatre elements en ligne : le paysage suffit largement.</summary>
@@ -52,6 +59,26 @@ public partial class PageContrat : ContentPage
     {
         base.OnAppearing();
         OrientationEcran.Paysage();
+    }
+
+    /// <summary>Reprend le mode de carence enregistre pour ce client.</summary>
+    private async Task ChargerCarenceAsync()
+    {
+        try
+        {
+            var reglages = await _api.ReglagesAsync();
+
+            ChoixCarence.SelectedIndex = (int)reglages.Carence switch
+            {
+                0 => 0,
+                2 => 2,
+                _ => 1
+            };
+        }
+        catch (Exception)
+        {
+            // Sans reponse, l'option par defaut reste en place.
+        }
     }
 
     /// <summary>Retire la date : le solde repart alors de la premiere semaine saisie.</summary>
@@ -68,6 +95,7 @@ public partial class PageContrat : ContentPage
         var minutes = ChoixMinutes.SelectedIndex < 0 ? 0 : ChoixMinutes.SelectedIndex * 5;
 
         await EnregistrerDebutAsync();
+        await EnregistrerCarenceAsync();
 
         await Navigation.PopModalAsync();
         _resultat.TrySetResult(heures * 60 + minutes);
@@ -96,6 +124,31 @@ public partial class PageContrat : ContentPage
         catch (Exception ex)
         {
             await DisplayAlertAsync("MelTime", "Date non enregistrée : " + ex.Message, "Compris");
+        }
+    }
+
+    /// <summary>
+    /// Enregistre le mode de carence. Il rejoint les salaires dans les
+    /// reglages du client, et sert au calcul des arrets maladie.
+    /// </summary>
+    private async Task EnregistrerCarenceAsync()
+    {
+        try
+        {
+            var reglages = await _api.ReglagesAsync();
+
+            reglages.Carence = ChoixCarence.SelectedIndex switch
+            {
+                0 => CarenceMaladie.Jamais,
+                2 => CarenceMaladie.UneFoisParAn,
+                _ => CarenceMaladie.Toujours
+            };
+
+            await _api.EnregistrerReglagesAsync(reglages);
+        }
+        catch (Exception ex)
+        {
+            await DisplayAlertAsync("MelTime", "Carence non enregistrée : " + ex.Message, "Compris");
         }
     }
 

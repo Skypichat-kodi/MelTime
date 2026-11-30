@@ -1,5 +1,6 @@
 using System.Globalization;
 using MelTime.Core.Agenda;
+using MelTime.Core.Api;
 using MelTime.Core.Modeles;
 using Microsoft.Data.Sqlite;
 
@@ -171,6 +172,93 @@ public sealed class BaseClient
     }
 
     /// <summary>
+    /// Indices des journees d'arret tombees dans le delai de carence : trois
+    /// jours au debut de chaque arret, ou seulement au premier arret de l'annee.
+    ///
+    /// Une journee de carence n'est pas payee : elle reste sans horaires, donc
+    /// sans volume travaille, et ne compte donc pas dans le salaire.
+    /// </summary>
+    private HashSet<int> JoursDeCarence(SemaineTravail semaine)
+    {
+        var resultat = new HashSet<int>();
+
+        var carence = LireCarence();
+
+        if (carence == CarenceMaladie.Jamais)
+        {
+            return resultat;
+        }
+
+        // Series de jours d'arret consecutifs.
+        var serie = new List<int>();
+
+        for (var index = 0; index <= semaine.Jours.Count; index++)
+        {
+            var maladie = index < semaine.Jours.Count && semaine.Jours[index].Maladie;
+
+            if (maladie)
+            {
+                serie.Add(index);
+                continue;
+            }
+
+            if (serie.Count == 0)
+            {
+                continue;
+            }
+
+            if (carence == CarenceMaladie.Toujours || EstPremierArretDeLAnnee(semaine, serie[0]))
+            {
+                foreach (var jour in serie.Take(3))
+                {
+                    resultat.Add(jour);
+                }
+            }
+
+            serie = new List<int>();
+        }
+
+        return resultat;
+    }
+
+    /// <summary>Mode de carence enregistre pour ce client.</summary>
+    private CarenceMaladie LireCarence()
+    {
+        var texte = LireReglage("carence");
+
+        return int.TryParse(texte, NumberStyles.None, CultureInfo.InvariantCulture, out var valeur)
+               && Enum.IsDefined(typeof(CarenceMaladie), valeur)
+            ? (CarenceMaladie)valeur
+            : CarenceMaladie.Toujours;
+    }
+
+    /// <summary>
+    /// Vrai si aucun arret maladie n'a precede ce jour dans l'annee civile :
+    /// la carence annuelle s'applique alors.
+    /// </summary>
+    private bool EstPremierArretDeLAnnee(SemaineTravail semaine, int indexJour)
+    {
+        var date = semaine.Jours[indexJour].Date;
+        var premierJanvier = new DateOnly(date.Year, 1, 1);
+
+        var (anneeDepart, numeroDepart) = SemaineTravail.SemaineIsoDe(premierJanvier);
+        var lundi = SemaineTravail.LundiDeLaSemaine(anneeDepart, numeroDepart);
+
+        for (; lundi < date; lundi = lundi.AddDays(7))
+        {
+            var (annee, numero) = SemaineTravail.SemaineIsoDe(lundi);
+            var precedente = Charger(annee, numero);
+
+            if (precedente is not null && precedente.Jours.Any(j => j.Maladie && j.Date < date))
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /// <summary>
     /// Charge une semaine. Retourne null si elle n'a jamais ete saisie.
     /// </summary>
     public SemaineTravail? Charger(int anneeIso, int numero)
@@ -240,11 +328,19 @@ public sealed class BaseClient
 
             if (modele is not null)
             {
+                // Les jours de carence ne sont pas payes : on les laisse vides.
+                var carence = JoursDeCarence(semaine);
+
                 for (var index = 0; index < semaine.Jours.Count && index < modele.Length; index++)
                 {
                     var jour = semaine.Jours[index];
 
                     if ((!jour.Maladie && !jour.Conge) || modele[index].EstVide)
+                    {
+                        continue;
+                    }
+
+                    if (carence.Contains(index))
                     {
                         continue;
                     }

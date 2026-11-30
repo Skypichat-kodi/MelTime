@@ -123,6 +123,7 @@
                 <ColumnDefinition Width="Auto" />
                 <ColumnDefinition Width="Auto" />
                 <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
 
             <TextBlock Text="Contrat :" VerticalAlignment="Center"
@@ -149,6 +150,17 @@
 
             <TextBlock x:Name="TexteStatut" Grid.Column="6" VerticalAlignment="Center"
                        HorizontalAlignment="Right" Foreground="{StaticResource TexteSecondaire}" />
+
+            <!-- Jours de carence des arrets maladie -->
+            <StackPanel Grid.Column="7" Orientation="Horizontal" VerticalAlignment="Center"
+                        Margin="24,0,0,0">
+                <TextBlock Text="Carence :" VerticalAlignment="Center"
+                           Foreground="{StaticResource TexteSecondaire}" />
+
+                <ComboBox x:Name="ChoixCarence" Width="150" Margin="8,0,0,0"
+                          ToolTip="Trois jours non payés au début d'un arrêt maladie"
+                          SelectionChanged="Carence_Modifiee" />
+            </StackPanel>
         </Grid>
 
         <!-- ============================================================

@@ -59,6 +59,20 @@
                     Clicked="EffacerDebut_Clicked" />
         </HorizontalStackLayout>
 
+        <!-- Jours de carence en cas d'arret maladie -->
+        <HorizontalStackLayout Spacing="10" HorizontalOptions="Center">
+            <Label Text="Jours de carence" VerticalOptions="Center"
+                   TextColor="{StaticResource MelTexteSecondaire}" FontSize="13" />
+
+            <Picker x:Name="ChoixCarence" WidthRequest="230"
+                    BackgroundColor="{StaticResource MelSurface}"
+                    TextColor="{StaticResource MelTexte}" />
+        </HorizontalStackLayout>
+
+        <Label FontSize="11" TextColor="{StaticResource MelTexteSecondaire}"
+               HorizontalTextAlignment="Center"
+               Text="Trois jours non payés au début d'un arrêt maladie." />
+
         <HorizontalStackLayout Spacing="12" HorizontalOptions="Center" Margin="0,14,0,0">
             <Button Text="Annuler" WidthRequest="130" HeightRequest="46"
                     BackgroundColor="{StaticResource MelBleuNuit}" TextColor="{StaticResource MelTexte}"

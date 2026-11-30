@@ -580,6 +580,7 @@ public sealed class ServeurHttp
 
         baseClient.EcrireReglage("salaire_brut", recu.SalaireBrut?.ToString(CultureInfo.InvariantCulture));
         baseClient.EcrireReglage("salaire_net", recu.SalaireNet?.ToString(CultureInfo.InvariantCulture));
+        baseClient.EcrireReglage("carence", ((int)recu.Carence).ToString(CultureInfo.InvariantCulture));
 
         await RepondreAsync(contexte, 200, LireReglages(baseClient));
     }
@@ -587,7 +588,13 @@ public sealed class ServeurHttp
     private static ReglagesApi LireReglages(BaseClient baseClient) => new()
     {
         SalaireBrut = EnDecimal(baseClient.LireReglage("salaire_brut")),
-        SalaireNet = EnDecimal(baseClient.LireReglage("salaire_net"))
+        SalaireNet = EnDecimal(baseClient.LireReglage("salaire_net")),
+
+        // Par defaut, la carence s'applique : c'est la regle francaise.
+        Carence = int.TryParse(baseClient.LireReglage("carence"), NumberStyles.None, CultureInfo.InvariantCulture, out var carence)
+            && Enum.IsDefined(typeof(CarenceMaladie), carence)
+                ? (CarenceMaladie)carence
+                : CarenceMaladie.Toujours
     };
 
     private static decimal? EnDecimal(string? texte) =>
