@@ -46,7 +46,7 @@ public partial class PageStats : ContentPage
 
     private void ConstruireTableau()
     {
-        Tableau.ColumnDefinitions.Add(new ColumnDefinition(new GridLength(150)));
+        Tableau.ColumnDefinitions.Add(new ColumnDefinition(new GridLength(104)));
 
         for (var colonne = 1; colonne <= 8; colonne++)
         {
@@ -61,8 +61,8 @@ public partial class PageStats : ContentPage
         }
 
         AjouterEntete(0, 0, "PÉRIODE");
-        AjouterEntete(0, 1, "H/SUP 10 %");
-        AjouterEntete(0, 2, "H/SUP 25 %");
+        AjouterEntete(0, 1, "SUP. 10 %");
+        AjouterEntete(0, 2, "SUP. 25 %");
         AjouterEntete(0, 3, "DIM. 50 %");
         AjouterEntete(0, 4, "MANQ.");
         AjouterEntete(0, 5, "DIFF.");
@@ -70,9 +70,9 @@ public partial class PageStats : ContentPage
         AjouterEntete(0, 7, "BRUT");
         AjouterEntete(0, 8, "NET");
 
-        AjouterLibelle(1, "Semaine affichée");
-        AjouterLibelle(2, "Mois en cours");
-        AjouterLibelle(3, "Année · 52 sem.");
+        AjouterLibelle(1, "Semaine");
+        AjouterLibelle(2, "Mois");
+        AjouterLibelle(3, "Année");
 
         _lignes[0] = (1, ValueLigne(1));
         _lignes[1] = (2, ValueLigne(2));
@@ -90,8 +90,10 @@ public partial class PageStats : ContentPage
             valeurs[colonne - 1] = new Label
             {
                 Text = "—",
-                FontSize = 13,
+                FontSize = 12,
                 FontAttributes = colonne == 5 ? FontAttributes.Bold : FontAttributes.None,
+                LineBreakMode = LineBreakMode.NoWrap,
+                HorizontalTextAlignment = TextAlignment.Center,
                 TextColor = colonne switch
                 {
                     1 or 2 or 3 => CouleurSupplementaires,
@@ -99,7 +101,7 @@ public partial class PageStats : ContentPage
                     _ => CouleurTexte
                 },
                 VerticalOptions = LayoutOptions.Center,
-                Margin = new Thickness(10, 4)
+                Margin = new Thickness(4, 4)
             };
 
             Tableau.Children.Add(valeurs[colonne - 1]);
@@ -119,9 +121,11 @@ public partial class PageStats : ContentPage
             Content = new Label
             {
                 Text = texte,
-                FontSize = 10,
+                FontSize = 9,
                 FontAttributes = FontAttributes.Bold,
-                TextColor = CouleurSecondaire
+                TextColor = CouleurSecondaire,
+                LineBreakMode = LineBreakMode.NoWrap,
+                HorizontalTextAlignment = TextAlignment.Center
             }
         };
 
@@ -134,13 +138,14 @@ public partial class PageStats : ContentPage
     {
         var cellule = new Border
         {
-            Padding = new Thickness(10, 4),
+            Padding = new Thickness(6, 4),
             Content = new Label
             {
                 Text = texte,
-                FontSize = 14,
+                FontSize = 13,
                 FontAttributes = FontAttributes.Bold,
                 TextColor = CouleurTexte,
+                LineBreakMode = LineBreakMode.NoWrap,
                 VerticalOptions = LayoutOptions.Center
             }
         };
@@ -305,8 +310,8 @@ public partial class PageStats : ContentPage
         Tableau.RowDefinitions.Add(new RowDefinition(GridLength.Auto));
         Tableau.RowDefinitions.Add(new RowDefinition(GridLength.Auto));
 
-        AjouterLigneAbsence(4, "Congés payés", $"{congesPris} / {congesAcquis}");
-        AjouterLigneAbsence(5, "Arrêt maladie", $"{joursMaladie} j");
+        AjouterLigneAbsence(4, "Congés", $"{congesPris} / {congesAcquis}");
+        AjouterLigneAbsence(5, "Maladie", $"{joursMaladie} j");
     }
 
     private void AjouterLigneAbsence(int ligne, string libelle, string valeur)
@@ -314,12 +319,13 @@ public partial class PageStats : ContentPage
         var texte = new Border
         {
             BackgroundColor = CouleurAbsences,
-            Padding = new Thickness(10, 4),
+            Padding = new Thickness(6, 4),
             Content = new Label
             {
                 Text = libelle,
                 FontSize = 13,
                 TextColor = CouleurSecondaire,
+                LineBreakMode = LineBreakMode.NoWrap,
                 VerticalOptions = LayoutOptions.Center
             }
         };
@@ -331,13 +337,14 @@ public partial class PageStats : ContentPage
         var contenu = new Border
         {
             BackgroundColor = CouleurAbsences,
-            Padding = new Thickness(10, 4),
+            Padding = new Thickness(6, 4),
             Content = new Label
             {
                 Text = valeur,
                 FontSize = 13,
                 FontAttributes = FontAttributes.Bold,
                 TextColor = CouleurTexte,
+                LineBreakMode = LineBreakMode.NoWrap,
                 VerticalOptions = LayoutOptions.Center
             }
         };
