@@ -14,72 +14,84 @@
         </LinearGradientBrush>
     </ContentPage.Background>
 
-    <VerticalStackLayout Padding="20,12" Spacing="10"
-                         HorizontalOptions="Center" VerticalOptions="Center">
+    <!-- Les reglages tiennent sur trois lignes : un libelle a gauche, le
+         controle a droite. Chaque explication est ramenee a une seule ligne
+         de note, sous la grille, pour laisser respirer la page. -->
+    <VerticalStackLayout Padding="16,10" Spacing="8"
+                         VerticalOptions="Center">
 
         <Label Text="Contrat hebdomadaire"
-               FontSize="22"
+               FontSize="20"
                FontAttributes="Bold"
                TextColor="{StaticResource MelTexte}"
                HorizontalOptions="Center" />
 
-        <Label Text="Durée prévue par semaine. Elle sert au calcul des heures supplémentaires et des manques."
-               FontSize="12"
-               TextColor="{StaticResource MelTexteSecondaire}"
-               HorizontalTextAlignment="Center" />
+        <Grid ColumnDefinitions="96,*"
+              RowDefinitions="Auto,Auto,Auto"
+              ColumnSpacing="10" RowSpacing="8"
+              Margin="0,6,0,0">
 
-        <HorizontalStackLayout Spacing="10" HorizontalOptions="Center" Margin="0,10,0,0">
-            <Picker x:Name="ChoixHeures" WidthRequest="100"
-                    BackgroundColor="{StaticResource MelSurface}"
-                    TextColor="{StaticResource MelTexte}" />
-
-            <Label Text="h" VerticalOptions="Center"
-                   TextColor="{StaticResource MelTexte}" FontSize="16" />
-
-            <Picker x:Name="ChoixMinutes" WidthRequest="100"
-                    BackgroundColor="{StaticResource MelSurface}"
-                    TextColor="{StaticResource MelTexte}" />
-
-            <Label Text="min" VerticalOptions="Center"
-                   TextColor="{StaticResource MelTexte}" FontSize="16" />
-        </HorizontalStackLayout>
-
-        <!-- Date d'arrivee : les semaines anterieures ne comptent pas dans
-             le solde, elles ne doivent donc pas creer de manque. -->
-        <HorizontalStackLayout Spacing="10" HorizontalOptions="Center">
-            <Label Text="Début de contrat" VerticalOptions="Center"
+            <!-- Duree hebdomadaire prevue -->
+            <Label Grid.Row="0" Grid.Column="0" Text="Durée"
+                   VerticalOptions="Center"
                    TextColor="{StaticResource MelTexteSecondaire}" FontSize="13" />
 
-            <DatePicker x:Name="ChampDebut" Format="dd/MM/yyyy" WidthRequest="150"
+            <HorizontalStackLayout Grid.Row="0" Grid.Column="1" Spacing="6">
+                <Picker x:Name="ChoixHeures" WidthRequest="88" HeightRequest="42"
+                        BackgroundColor="{StaticResource MelSurface}"
+                        TextColor="{StaticResource MelTexte}" />
+
+                <Label Text="h" VerticalOptions="Center"
+                       TextColor="{StaticResource MelTexte}" FontSize="15" />
+
+                <Picker x:Name="ChoixMinutes" WidthRequest="88" HeightRequest="42"
+                        BackgroundColor="{StaticResource MelSurface}"
+                        TextColor="{StaticResource MelTexte}" />
+
+                <Label Text="min" VerticalOptions="Center"
+                       TextColor="{StaticResource MelTexte}" FontSize="15" />
+            </HorizontalStackLayout>
+
+            <!-- Date d'arrivee : les semaines anterieures ne comptent pas dans
+                 le solde, elles ne doivent donc pas creer de manque. -->
+            <Label Grid.Row="1" Grid.Column="0" Text="Début"
+                   VerticalOptions="Center"
+                   TextColor="{StaticResource MelTexteSecondaire}" FontSize="13" />
+
+            <HorizontalStackLayout Grid.Row="1" Grid.Column="1" Spacing="6">
+                <DatePicker x:Name="ChampDebut" Format="dd/MM/yyyy"
+                            WidthRequest="140" HeightRequest="42"
+                            TextColor="{StaticResource MelTexte}"
+                            BackgroundColor="{StaticResource MelSurface}" />
+
+                <Button Text="Effacer" WidthRequest="86" HeightRequest="42"
+                        BackgroundColor="{StaticResource MelBleuNuit}"
                         TextColor="{StaticResource MelTexte}"
-                        BackgroundColor="{StaticResource MelSurface}" />
+                        FontSize="13"
+                        Clicked="EffacerDebut_Clicked" />
+            </HorizontalStackLayout>
 
-            <Button Text="Effacer" WidthRequest="90" HeightRequest="38"
-                    BackgroundColor="{StaticResource MelBleuNuit}" TextColor="{StaticResource MelTexte}"
-                    Clicked="EffacerDebut_Clicked" />
-        </HorizontalStackLayout>
-
-        <!-- Jours de carence en cas d'arret maladie -->
-        <HorizontalStackLayout Spacing="10" HorizontalOptions="Center">
-            <Label Text="Jours de carence" VerticalOptions="Center"
+            <!-- Jours de carence en cas d'arret maladie -->
+            <Label Grid.Row="2" Grid.Column="0" Text="Carence"
+                   VerticalOptions="Center"
                    TextColor="{StaticResource MelTexteSecondaire}" FontSize="13" />
 
-            <Picker x:Name="ChoixCarence" WidthRequest="230"
+            <Picker x:Name="ChoixCarence" Grid.Row="2" Grid.Column="1"
+                    HeightRequest="42"
                     SelectedIndexChanged="Carence_Changee"
                     BackgroundColor="{StaticResource MelSurface}"
                     TextColor="{StaticResource MelTexte}" />
-        </HorizontalStackLayout>
+        </Grid>
 
         <Label FontSize="11" TextColor="{StaticResource MelTexteSecondaire}"
-               HorizontalTextAlignment="Center"
-               Text="Trois jours non payés au début d'un arrêt maladie." />
+               Text="Les arrêts maladie sont pris en charge selon la carence choisie." />
 
-        <HorizontalStackLayout Spacing="12" HorizontalOptions="Center" Margin="0,14,0,0">
-            <Button Text="Annuler" WidthRequest="130" HeightRequest="46"
+        <HorizontalStackLayout Spacing="10" HorizontalOptions="Center" Margin="0,10,0,0">
+            <Button Text="Annuler" WidthRequest="120" HeightRequest="42"
                     BackgroundColor="{StaticResource MelBleuNuit}" TextColor="{StaticResource MelTexte}"
                     Clicked="Annuler_Clicked" />
 
-            <Button Text="Valider" WidthRequest="130" HeightRequest="46"
+            <Button Text="Valider" WidthRequest="120" HeightRequest="42"
                     BackgroundColor="{StaticResource MelAccent}" TextColor="White"
                     FontAttributes="Bold"
                     Clicked="Valider_Clicked" />
