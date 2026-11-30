@@ -64,9 +64,9 @@ public partial class PageStats : ContentPage
         AjouterEntete(0, 1, "HEURES SUP.");
         AjouterEntete(0, 2, "HEURES MANQ.");
         AjouterEntete(0, 3, "DIFFÉRENCE");
-        AjouterEntete(0, 4, "BRUT");
-        AjouterEntete(0, 5, "NET");
-        AjouterEntete(0, 6, "TRAVAILLÉ");
+        AjouterEntete(0, 4, "TRAVAILLÉ");
+        AjouterEntete(0, 5, "BRUT");
+        AjouterEntete(0, 6, "NET");
 
         AjouterLibelle(1, "Semaine affichée");
         AjouterLibelle(2, "Mois en cours");
@@ -276,9 +276,9 @@ public partial class PageStats : ContentPage
             : difference < TimeSpan.Zero ? CouleurManquantes : CouleurTexte;
 
         // Precalcul des salaires : heures accomplies x taux horaire.
-        valeurs[3].Text = Montant(_tauxBrut, travaille);
-        valeurs[4].Text = Montant(_tauxNet, travaille);
-        valeurs[5].Text = Durees.Formater(travaille);
+        valeurs[3].Text = Durees.Formater(travaille);
+        valeurs[4].Text = Montant(_tauxBrut, travaille);
+        valeurs[5].Text = Montant(_tauxNet, travaille);
     }
 
     private static string Montant(decimal? taux, TimeSpan heures) =>

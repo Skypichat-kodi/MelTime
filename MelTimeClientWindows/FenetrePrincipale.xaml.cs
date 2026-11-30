@@ -1594,19 +1594,19 @@ public partial class FenetrePrincipale : Window
         var tauxBrut = brut is > 0 ? (decimal?)((double)brut.Value / heuresMensuelles) : null;
         var tauxNet = net is > 0 ? (decimal?)((double)net.Value / heuresMensuelles) : null;
 
-        TexteBrutSemaine.Text = Montant(tauxBrut, _heuresSemaine);
-        TexteNetSemaine.Text = Montant(tauxNet, _heuresSemaine);
+        TexteTravailleSemaine.Text = Montant(tauxBrut, _heuresSemaine);
+        TexteBrutSemaine.Text = Montant(tauxNet, _heuresSemaine);
 
-        TexteBrutMois.Text = Montant(tauxBrut, _heuresMois);
-        TexteNetMois.Text = Montant(tauxNet, _heuresMois);
+        TexteTravailleMois.Text = Montant(tauxBrut, _heuresMois);
+        TexteBrutMois.Text = Montant(tauxNet, _heuresMois);
 
-        TexteBrutAn.Text = Montant(tauxBrut, _heuresAnnee);
-        TexteNetAn.Text = Montant(tauxNet, _heuresAnnee);
+        TexteTravailleAn.Text = Montant(tauxBrut, _heuresAnnee);
+        TexteBrutAn.Text = Montant(tauxNet, _heuresAnnee);
 
         // Heures effectivement travaillees, colonne de droite.
-        TexteTravailleSemaine.Text = Durees.Formater(_heuresSemaine);
-        TexteTravailleMois.Text = Durees.Formater(_heuresMois);
-        TexteTravailleAn.Text = Durees.Formater(_heuresAnnee);
+        TexteNetSemaine.Text = Durees.Formater(_heuresSemaine);
+        TexteNetMois.Text = Durees.Formater(_heuresMois);
+        TexteNetAn.Text = Durees.Formater(_heuresAnnee);
 
         // Salaire moyen mensuel : le montant annuel reparti sur douze mois.
         // Salaire contractuel : les montants saisis dans les tarifs, sans

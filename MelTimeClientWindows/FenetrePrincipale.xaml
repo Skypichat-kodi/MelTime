@@ -364,19 +364,19 @@
                 </Border>
                 <Border Grid.Row="0" Grid.Column="4" Background="#2E2E2E" Padding="14,7"
                         BorderBrush="{StaticResource Bordure}" BorderThickness="1,0,0,0">
-                    <TextBlock Text="BRUT" FontSize="10" FontWeight="SemiBold"
+                    <TextBlock Text="TRAVAILLÉ" FontSize="10" FontWeight="SemiBold"
                                Foreground="{StaticResource TexteSecondaire}"
                                ToolTip="Heures de la période multipliées par le taux horaire brut" />
                 </Border>
                 <Border Grid.Row="0" Grid.Column="5" Background="#2E2E2E" Padding="14,7"
                         BorderBrush="{StaticResource Bordure}" BorderThickness="1,0,0,0">
-                    <TextBlock Text="NET" FontSize="10" FontWeight="SemiBold"
+                    <TextBlock Text="BRUT" FontSize="10" FontWeight="SemiBold"
                                Foreground="{StaticResource TexteSecondaire}"
                                ToolTip="Heures de la période multipliées par le taux horaire net" />
                 </Border>
                 <Border Grid.Row="0" Grid.Column="6" Background="#2E2E2E" Padding="14,7"
                         BorderBrush="{StaticResource Bordure}" BorderThickness="1,0,0,0">
-                    <TextBlock Text="TRAVAILLÉ" FontSize="10" FontWeight="SemiBold"
+                    <TextBlock Text="NET" FontSize="10" FontWeight="SemiBold"
                                Foreground="{StaticResource TexteSecondaire}"
                                ToolTip="Heures effectivement travaillées sur la période" />
                 </Border>
@@ -399,15 +399,15 @@
                 </Border>
                 <Border Grid.Row="1" Grid.Column="4" Padding="14,6"
                         BorderBrush="{StaticResource Bordure}" BorderThickness="0,1,0,0">
-                    <TextBlock x:Name="TexteBrutSemaine" Text="—" Foreground="{StaticResource Texte}" />
+                    <TextBlock x:Name="TexteTravailleSemaine" Text="—" Foreground="{StaticResource Texte}" />
                 </Border>
                 <Border Grid.Row="1" Grid.Column="5" Padding="14,6"
                         BorderBrush="{StaticResource Bordure}" BorderThickness="0,1,0,0">
-                    <TextBlock x:Name="TexteNetSemaine" Text="—" Foreground="{StaticResource Texte}" />
+                    <TextBlock x:Name="TexteBrutSemaine" Text="—" Foreground="{StaticResource Texte}" />
                 </Border>
                 <Border Grid.Row="1" Grid.Column="6" Padding="14,6"
                         BorderBrush="{StaticResource Bordure}" BorderThickness="0,1,0,0">
-                    <TextBlock x:Name="TexteTravailleSemaine" Text="—" Foreground="{StaticResource Texte}" />
+                    <TextBlock x:Name="TexteNetSemaine" Text="—" Foreground="{StaticResource Texte}" />
                 </Border>
 
                 <Border Grid.Row="2" Grid.Column="0" Padding="14,6"
@@ -428,15 +428,15 @@
                 </Border>
                 <Border Grid.Row="2" Grid.Column="4" Padding="14,6"
                         BorderBrush="{StaticResource Bordure}" BorderThickness="0,1,0,0">
-                    <TextBlock x:Name="TexteBrutMois" Text="—" Foreground="{StaticResource Texte}" />
+                    <TextBlock x:Name="TexteTravailleMois" Text="—" Foreground="{StaticResource Texte}" />
                 </Border>
                 <Border Grid.Row="2" Grid.Column="5" Padding="14,6"
                         BorderBrush="{StaticResource Bordure}" BorderThickness="0,1,0,0">
-                    <TextBlock x:Name="TexteNetMois" Text="—" Foreground="{StaticResource Texte}" />
+                    <TextBlock x:Name="TexteBrutMois" Text="—" Foreground="{StaticResource Texte}" />
                 </Border>
                 <Border Grid.Row="2" Grid.Column="6" Padding="14,6"
                         BorderBrush="{StaticResource Bordure}" BorderThickness="0,1,0,0">
-                    <TextBlock x:Name="TexteTravailleMois" Text="—" Foreground="{StaticResource Texte}" />
+                    <TextBlock x:Name="TexteNetMois" Text="—" Foreground="{StaticResource Texte}" />
                 </Border>
 
                 <Border Grid.Row="3" Grid.Column="0" Padding="14,6"
@@ -459,15 +459,15 @@
                 </Border>
                 <Border Grid.Row="3" Grid.Column="4" Padding="14,6"
                         BorderBrush="{StaticResource Bordure}" BorderThickness="0,1,0,0">
-                    <TextBlock x:Name="TexteBrutAn" Text="—" Foreground="{StaticResource Texte}" />
+                    <TextBlock x:Name="TexteTravailleAn" Text="—" Foreground="{StaticResource Texte}" />
                 </Border>
                 <Border Grid.Row="3" Grid.Column="5" Padding="14,6"
                         BorderBrush="{StaticResource Bordure}" BorderThickness="0,1,0,0">
-                    <TextBlock x:Name="TexteNetAn" Text="—" Foreground="{StaticResource Texte}" />
+                    <TextBlock x:Name="TexteBrutAn" Text="—" Foreground="{StaticResource Texte}" />
                 </Border>
                 <Border Grid.Row="3" Grid.Column="6" Padding="14,6"
                         BorderBrush="{StaticResource Bordure}" BorderThickness="0,1,0,0">
-                    <TextBlock x:Name="TexteTravailleAn" Text="—" Foreground="{StaticResource Texte}" />
+                    <TextBlock x:Name="TexteNetAn" Text="—" Foreground="{StaticResource Texte}" />
                 </Border>
 
                 <Border Grid.Row="4" Grid.Column="4" Background="#242424"
