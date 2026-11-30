@@ -962,6 +962,7 @@ public partial class FenetrePrincipale : Window
 
         _totalTravaille.Text = Durees.Formater(modele.TotalTravaille);
 
+        _heuresSemaine = modele.TotalTravaille;
         AfficherSalairesPeriodes();
 
         for (var jour = 0; jour < 7; jour++)
