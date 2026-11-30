@@ -64,6 +64,13 @@ public partial class FenetrePrincipale : Window
     private TimeSpan _heuresMois;
     private TimeSpan _heuresAnnee;
 
+    // Equivalent en heures non majorees : les majorations des heures
+    // supplementaires et du dimanche y sont deja integrees. C'est cette
+    // quantite qui produit les salaires affiches.
+    private double _majoreesSemaine;
+    private double _majoreesMois;
+    private double _majoreesAnnee;
+
     /// <summary>Pastilles d'etat, une par jour et par type d'absence.</summary>
     private readonly Ellipse[] _pastillesMaladie = new Ellipse[7];
     private readonly Ellipse[] _pastillesConge = new Ellipse[7];
@@ -803,11 +810,14 @@ public partial class FenetrePrincipale : Window
         {
             var total = await _api.TotalMoisAsync(aujourdhui.Year, aujourdhui.Month);
 
-            TexteSupMois.Text = $"Heures Sup : {total.Supplementaires}";
-            TexteManqueMois.Text = $"Manque : {total.Manquantes}";
+            TexteSupMois.Text = total.SupDix;
+            TexteSupVingtCinqMois.Text = total.SupVingtCinq;
+            TexteDimancheMois.Text = total.Dimanche;
+            TexteManqueMois.Text = total.Manquantes;
             AfficherDifference(TexteDiffMois, total.Supplementaires, total.Manquantes);
 
             _heuresMois = EnDuree(total.TotalTravaille);
+            _majoreesMois = EnNombre(total.HeuresMajorees);
             AfficherSalairesPeriodes();
         }
         catch (Exception)
@@ -815,6 +825,8 @@ public partial class FenetrePrincipale : Window
             // Le total mensuel est une information annexe : son echec ne doit
             // pas empecher la feuille de temps de s'afficher.
             TexteSupMois.Text = "—";
+            TexteSupVingtCinqMois.Text = "—";
+            TexteDimancheMois.Text = "—";
             TexteManqueMois.Text = "—";
         }
 
@@ -877,8 +889,10 @@ public partial class FenetrePrincipale : Window
         {
             var solde = await _api.SoldeAsync();
 
-            TexteSupAn.Text = $"Heures Sup : {solde.Supplementaires}";
-            TexteManqueAn.Text = $"Manque : {solde.Manquantes}";
+            TexteSupAn.Text = solde.SupDix;
+            TexteSupVingtCinqAn.Text = solde.SupVingtCinq;
+            TexteDimancheAn.Text = solde.Dimanche;
+            TexteManqueAn.Text = solde.Manquantes;
 
             TexteConges.Text = $"Congés {solde.CongesPris}/{solde.CongesAcquis}";
             TexteMaladie.Text = $"Maladie {solde.JoursMaladie} j";
@@ -886,11 +900,14 @@ public partial class FenetrePrincipale : Window
             AfficherDifference(TexteDiffAn, solde.Supplementaires, solde.Manquantes);
 
             _heuresAnnee = EnDuree(solde.TotalTravaille);
+            _majoreesAnnee = EnNombre(solde.HeuresMajorees);
             AfficherSalairesPeriodes();
         }
         catch (Exception)
         {
             TexteSupAn.Text = "—";
+            TexteSupVingtCinqAn.Text = "—";
+            TexteDimancheAn.Text = "—";
             TexteManqueAn.Text = "—";
             TexteConges.Text = "—";
             TexteMaladie.Text = "—";
@@ -964,13 +981,21 @@ public partial class FenetrePrincipale : Window
         var sup = modele.TotalTravaille > seuil ? modele.TotalTravaille - seuil : TimeSpan.Zero;
         var manque = modele.TotalTravaille < contrat ? contrat - modele.TotalTravaille : TimeSpan.Zero;
 
-        TexteSupSemaine.Text = $"Heures Sup : {Durees.Formater(sup)}";
-        TexteManqueSemaine.Text = $"Manque : {Durees.Formater(manque)}";
+        // Les trois tranches majorees, telles qu'elles sont payees.
+        var detail = modele.Detail;
+
+        TexteSupSemaine.Text = Durees.Formater(detail.DureeDix);
+        TexteSupVingtCinqSemaine.Text = Durees.Formater(detail.DureeVingtCinq);
+        TexteDimancheSemaine.Text = Durees.Formater(detail.DureeDimanche);
+
+        // La difference reste mesuree sur le seuil legal de 35 h.
+        TexteManqueSemaine.Text = Durees.Formater(manque);
         AfficherDifference(TexteDiffSemaine, sup, manque);
 
         _totalTravaille.Text = Durees.Formater(modele.TotalTravaille);
 
         _heuresSemaine = modele.TotalTravaille;
+        _majoreesSemaine = modele.HeuresMajorees;
         AfficherSalairesPeriodes();
 
         for (var jour = 0; jour < 7; jour++)
@@ -1595,16 +1620,16 @@ public partial class FenetrePrincipale : Window
         var tauxNet = net is > 0 ? (decimal?)((double)net.Value / heuresMensuelles) : null;
 
         TexteTravailleSemaine.Text = Durees.Formater(_heuresSemaine);
-        TexteBrutSemaine.Text = Montant(tauxBrut, _heuresSemaine);
-        TexteNetSemaine.Text = Montant(tauxNet, _heuresSemaine);
+        TexteBrutSemaine.Text = Montant(tauxBrut, _majoreesSemaine);
+        TexteNetSemaine.Text = Montant(tauxNet, _majoreesSemaine);
 
         TexteTravailleMois.Text = Durees.Formater(_heuresMois);
-        TexteBrutMois.Text = Montant(tauxBrut, _heuresMois);
-        TexteNetMois.Text = Montant(tauxNet, _heuresMois);
+        TexteBrutMois.Text = Montant(tauxBrut, _majoreesMois);
+        TexteNetMois.Text = Montant(tauxNet, _majoreesMois);
 
         TexteTravailleAn.Text = Durees.Formater(_heuresAnnee);
-        TexteBrutAn.Text = Montant(tauxBrut, _heuresAnnee);
-        TexteNetAn.Text = Montant(tauxNet, _heuresAnnee);
+        TexteBrutAn.Text = Montant(tauxBrut, _majoreesAnnee);
+        TexteNetAn.Text = Montant(tauxNet, _majoreesAnnee);
 
         // Salaire moyen mensuel : le montant annuel reparti sur douze mois.
         // Salaire contractuel : les montants saisis dans les tarifs, sans
@@ -1623,6 +1648,21 @@ public partial class FenetrePrincipale : Window
         taux is null || heures <= TimeSpan.Zero
             ? "—"
             : $"{(decimal)heures.TotalHours * taux.Value:N2} €";
+
+    /// <summary>
+    /// Montant calcule sur un equivalent en heures majorees, deja exprime en
+    /// heures decimales (1,25 pour une heure majoree de 25 %).
+    /// </summary>
+    private static string Montant(decimal? taux, double heures) =>
+        taux is null || heures <= 0
+            ? "—"
+            : $"{(decimal)heures * taux.Value:N2} €";
+
+    /// <summary>Lit un nombre decimal transmis par le serveur, 0 si illisible.</summary>
+    private static double EnNombre(string? texte) =>
+        double.TryParse(texte, NumberStyles.Any, CultureInfo.InvariantCulture, out var valeur)
+            ? valeur
+            : 0;
 
     private static decimal? LireMontant(string texte)
     {

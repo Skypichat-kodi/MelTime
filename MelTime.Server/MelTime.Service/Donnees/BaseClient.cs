@@ -550,7 +550,7 @@ public sealed class BaseClient
     /// Les semaines jamais saisies comptent avec le modele d'horaires, et
     /// avec le contrat de la fiche client, comme pour le total du mois.
     /// </summary>
-    public (TimeSpan Supplementaires, TimeSpan Manquantes, TimeSpan Total, int Conges, int Maladie) SoldeCumule(int contratParDefautMinutes, DateOnly? debutContrat = null, int nombreDeSemaines = 52)
+    public (TimeSpan Supplementaires, TimeSpan Manquantes, TimeSpan Total, int Conges, int Maladie, DetailMajorations Majorees) SoldeCumule(int contratParDefautMinutes, DateOnly? debutContrat = null, int nombreDeSemaines = 52)
     {
         var (anneeCourante, numeroCourant) = SemaineTravail.SemaineIsoDe(DateOnly.FromDateTime(DateTime.Today));
 
@@ -562,6 +562,7 @@ public sealed class BaseClient
         var total = TimeSpan.Zero;
         var conges = 0;
         var maladie = 0;
+        var majorees = DetailMajorations.Aucune;
 
         for (var decalage = nombreDeSemaines - 1; decalage >= 0; decalage--)
         {
@@ -597,11 +598,12 @@ public sealed class BaseClient
             Cumuler(semaine, ref supplementaires, ref manquantes);
 
             total += semaine.TotalTravaille;
+            majorees = majorees.Plus(semaine.Detail);
             conges += semaine.Jours.Count(j => j.Conge);
             maladie += semaine.Jours.Count(j => j.Maladie);
         }
 
-        return (supplementaires, manquantes, total, conges, maladie);
+        return (supplementaires, manquantes, total, conges, maladie, majorees);
     }
 
     /// <summary>
@@ -665,6 +667,45 @@ public sealed class BaseClient
         {
             manquantes += contrat - travaille;
         }
+    }
+
+    /// <summary>
+    /// Equivalent en heures majorees d'un mois : chaque semaine est rattachee
+    /// au mois de son lundi, ce qui evite qu'une semaine a cheval soit comptee
+    /// deux fois.
+    /// </summary>
+    public DetailMajorations TotalDuMoisMajorees(int annee, int mois)
+    {
+        var premier = new DateOnly(annee, mois, 1);
+        var dernier = premier.AddMonths(1).AddDays(-1);
+
+        var types = ChargerHorairesTypes();
+        var total = DetailMajorations.Aucune;
+
+        for (var lundi = SemaineTravail.LundiDeLaSemaine(
+                 SemaineTravail.SemaineIsoDe(premier).AnneeIso,
+                 SemaineTravail.SemaineIsoDe(premier).Numero);
+             lundi <= dernier;
+             lundi = lundi.AddDays(7))
+        {
+            if (lundi.Month != mois || lundi.Year != annee)
+            {
+                continue;
+            }
+
+            var (anneeIso, numero) = SemaineTravail.SemaineIsoDe(lundi);
+            var semaine = Charger(anneeIso, numero);
+
+            if (semaine is null)
+            {
+                semaine = SemaineTravail.Creer(anneeIso, numero);
+                AppliquerModele(semaine, types.ModelePour(anneeIso, numero));
+            }
+
+            total = total.Plus(semaine.Detail);
+        }
+
+        return total;
     }
 
     /// <summary>Recopie le modele d'horaires sur une semaine.</summary>

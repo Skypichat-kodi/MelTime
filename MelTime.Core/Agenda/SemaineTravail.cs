@@ -68,6 +68,18 @@ public sealed class SemaineTravail
         return Creer(anneeIso, numero);
     }
 
+    /// <summary>
+    /// Detail des majorations : heures supplementaires a 10 %, a 25 %, et
+    /// heures du dimanche majorees a 50 %.
+    /// </summary>
+    public DetailMajorations Detail => Majorations.Calculer(this);
+
+    /// <summary>
+    /// Equivalent en heures non majorees, majorations comprises : heures
+    /// supplementaires a 10 % puis 25 %, et dimanche a 50 %.
+    /// </summary>
+    public double HeuresMajorees => Majorations.HeuresMajorees(this);
+
     /// <summary>Total des heures travaillees de la semaine.</summary>
     public TimeSpan TotalTravaille
     {

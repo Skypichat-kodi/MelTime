@@ -48,7 +48,7 @@ public partial class PageStats : ContentPage
     {
         Tableau.ColumnDefinitions.Add(new ColumnDefinition(new GridLength(150)));
 
-        for (var colonne = 1; colonne <= 6; colonne++)
+        for (var colonne = 1; colonne <= 8; colonne++)
         {
             Tableau.ColumnDefinitions.Add(new ColumnDefinition(GridLength.Star));
         }
@@ -61,12 +61,14 @@ public partial class PageStats : ContentPage
         }
 
         AjouterEntete(0, 0, "PÉRIODE");
-        AjouterEntete(0, 1, "HEURES SUP.");
-        AjouterEntete(0, 2, "HEURES MANQ.");
-        AjouterEntete(0, 3, "DIFFÉRENCE");
-        AjouterEntete(0, 4, "TRAVAILLÉ");
-        AjouterEntete(0, 5, "BRUT");
-        AjouterEntete(0, 6, "NET");
+        AjouterEntete(0, 1, "H/SUP 10 %");
+        AjouterEntete(0, 2, "H/SUP 25 %");
+        AjouterEntete(0, 3, "DIM. 50 %");
+        AjouterEntete(0, 4, "MANQ.");
+        AjouterEntete(0, 5, "DIFF.");
+        AjouterEntete(0, 6, "TRAVAILLÉ");
+        AjouterEntete(0, 7, "BRUT");
+        AjouterEntete(0, 8, "NET");
 
         AjouterLibelle(1, "Semaine affichée");
         AjouterLibelle(2, "Mois en cours");
@@ -81,19 +83,19 @@ public partial class PageStats : ContentPage
 
     private Label[] ValueLigne(int ligne)
     {
-        var valeurs = new Label[6];
+        var valeurs = new Label[8];
 
-        for (var colonne = 1; colonne <= 6; colonne++)
+        for (var colonne = 1; colonne <= 8; colonne++)
         {
             valeurs[colonne - 1] = new Label
             {
                 Text = "—",
                 FontSize = 13,
-                FontAttributes = colonne == 3 ? FontAttributes.Bold : FontAttributes.None,
+                FontAttributes = colonne == 5 ? FontAttributes.Bold : FontAttributes.None,
                 TextColor = colonne switch
                 {
-                    1 => CouleurManquantes,
-                    2 => CouleurManquantes,
+                    1 or 2 or 3 => CouleurSupplementaires,
+                    4 => CouleurManquantes,
                     _ => CouleurTexte
                 },
                 VerticalOptions = LayoutOptions.Center,
@@ -217,10 +219,9 @@ public partial class PageStats : ContentPage
         var total = EnDuree(_semaine.TotalTravaille);
         var contrat = TimeSpan.FromMinutes(_semaine.ContratHebdomadaireMinutes);
 
-        var supplementaires = total > SeuilLegal ? total - SeuilLegal : TimeSpan.Zero;
         var manquantes = total < contrat ? contrat - total : TimeSpan.Zero;
 
-        Remplir(0, supplementaires, manquantes, total);
+        Remplir(0, EnDuree(_semaine.SupDix), EnDuree(_semaine.SupVingtCinq), EnDuree(_semaine.Dimanche), manquantes, total, _semaine.HeuresMajorees);
     }
 
     private async Task ChargerMoisAsync()
@@ -232,7 +233,7 @@ public partial class PageStats : ContentPage
 
             var mois = await _api.TotalMoisAsync(aujourdhui.Year, aujourdhui.Month);
 
-            Remplir(1, EnDuree(mois.Supplementaires), EnDuree(mois.Manquantes), EnDuree(mois.TotalTravaille));
+            Remplir(1, EnDuree(mois.SupDix), EnDuree(mois.SupVingtCinq), EnDuree(mois.Dimanche), EnDuree(mois.Manquantes), EnDuree(mois.TotalTravaille), EnNombre(mois.HeuresMajorees));
         }
         catch (Exception)
         {
@@ -247,7 +248,7 @@ public partial class PageStats : ContentPage
         {
             var solde = await _api.SoldeAsync();
 
-            Remplir(2, EnDuree(solde.Supplementaires), EnDuree(solde.Manquantes), EnDuree(solde.TotalTravaille));
+            Remplir(2, EnDuree(solde.SupDix), EnDuree(solde.SupVingtCinq), EnDuree(solde.Dimanche), EnDuree(solde.Manquantes), EnDuree(solde.TotalTravaille), EnNombre(solde.HeuresMajorees));
 
             AjouterAbsences(solde.CongesPris, solde.CongesAcquis, solde.JoursMaladie);
             AjouterSalaireMoyen(EnDuree(solde.TotalTravaille));
@@ -258,33 +259,45 @@ public partial class PageStats : ContentPage
         }
     }
 
-    private void Remplir(int index, TimeSpan supplementaires, TimeSpan manquantes, TimeSpan travaille)
+    private void Remplir(int index, TimeSpan supDix, TimeSpan supVingtCinq, TimeSpan dimanche, TimeSpan manquantes, TimeSpan travaille, double majorees)
     {
         var (_, valeurs) = _lignes[index];
 
+        // La difference reste mesuree sur la somme des trois tranches.
+        var supplementaires = supDix + supVingtCinq + dimanche;
         var difference = supplementaires - manquantes;
 
-        valeurs[0].Text = Durees.Formater(supplementaires);
-        valeurs[1].Text = Durees.Formater(manquantes);
+        valeurs[0].Text = Durees.Formater(supDix);
+        valeurs[1].Text = Durees.Formater(supVingtCinq);
+        valeurs[2].Text = Durees.Formater(dimanche);
+        valeurs[3].Text = Durees.Formater(manquantes);
 
-        valeurs[2].Text = difference > TimeSpan.Zero
+        valeurs[4].Text = difference > TimeSpan.Zero
             ? "+" + Durees.Formater(difference)
             : Durees.Formater(difference);
 
-        valeurs[2].TextColor = difference > TimeSpan.Zero
+        valeurs[4].TextColor = difference > TimeSpan.Zero
             ? CouleurSupplementaires
             : difference < TimeSpan.Zero ? CouleurManquantes : CouleurTexte;
 
-        // Precalcul des salaires : heures accomplies x taux horaire.
-        valeurs[3].Text = Durees.Formater(travaille);
-        valeurs[4].Text = Montant(_tauxBrut, travaille);
-        valeurs[5].Text = Montant(_tauxNet, travaille);
+        // Les salaires se calculent sur l'equivalent en heures majorees :
+        // heures supplementaires a 10 % puis 25 %, dimanche a 50 %.
+        valeurs[5].Text = Durees.Formater(travaille);
+        valeurs[6].Text = Montant(_tauxBrut, majorees);
+        valeurs[7].Text = Montant(_tauxNet, majorees);
     }
 
-    private static string Montant(decimal? taux, TimeSpan heures) =>
-        taux is null || heures <= TimeSpan.Zero
+    /// <summary>Montant calcule sur un equivalent en heures majorees.</summary>
+    private static string Montant(decimal? taux, double heures) =>
+        taux is null || heures <= 0
             ? "—"
-            : $"{(decimal)heures.TotalHours * taux.Value:N2} €";
+            : $"{(decimal)heures * taux.Value:N2} €";
+
+    /// <summary>Lit un nombre decimal transmis par le serveur, 0 si illisible.</summary>
+    private static double EnNombre(string? texte) =>
+        double.TryParse(texte, NumberStyles.Any, CultureInfo.InvariantCulture, out var valeur)
+            ? valeur
+            : 0;
 
     /// <summary>Les absences s'ajoutent sous les heures, sur fond distinct.</summary>
     private void AjouterAbsences(int congesPris, int congesAcquis, int joursMaladie)
@@ -385,7 +398,7 @@ public partial class PageStats : ContentPage
         Tableau.Children.Add(cellule);
         Grid.SetRow(cellule, Tableau.RowDefinitions.Count - 1);
         Grid.SetColumn(cellule, 0);
-        Grid.SetColumnSpan(cellule, 6);
+        Grid.SetColumnSpan(cellule, 9);
     }
 
     private async void Fermer_Clicked(object? sender, EventArgs e) => await Navigation.PopModalAsync();

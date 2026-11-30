@@ -31,6 +31,22 @@ public sealed class SemaineApi
     /// <summary>Heures au-dela du contrat de la semaine, par exemple « 05:00 ».</summary>
     public string HeuresSupplementaires { get; set; } = "00:00";
 
+    /// <summary>
+    /// Equivalent en heures non majorees : heures supplementaires a 10 % puis
+    /// 25 %, dimanche a 50 %. Multiplie par le taux horaire, il donne le
+    /// salaire de la semaine, majorations comprises.
+    /// </summary>
+    public double HeuresMajorees { get; set; }
+
+    /// <summary>Heures supplementaires majorees de 10 %, par exemple « 04:00 ».</summary>
+    public string SupDix { get; set; } = "00:00";
+
+    /// <summary>Heures supplementaires majorees de 25 %, au-dela de 39 h.</summary>
+    public string SupVingtCinq { get; set; } = "00:00";
+
+    /// <summary>Heures du dimanche majorees de 50 %.</summary>
+    public string Dimanche { get; set; } = "00:00";
+
     public static SemaineApi Depuis(SemaineTravail semaine, Pays pays = Pays.France)
     {
         ArgumentNullException.ThrowIfNull(semaine);
@@ -42,7 +58,11 @@ public sealed class SemaineApi
             Lundi = semaine.Lundi.ToString(FormatDate, CultureInfo.InvariantCulture),
             ContratHebdomadaireMinutes = semaine.ContratHebdomadaireMinutes,
             TotalTravaille = Durees.Formater(semaine.TotalTravaille),
-            HeuresSupplementaires = Durees.Formater(semaine.HeuresSupplementaires())
+            HeuresSupplementaires = Durees.Formater(semaine.HeuresSupplementaires()),
+            HeuresMajorees = semaine.HeuresMajorees,
+            SupDix = Durees.Formater(semaine.Detail.DureeDix),
+            SupVingtCinq = Durees.Formater(semaine.Detail.DureeVingtCinq),
+            Dimanche = Durees.Formater(semaine.Detail.DureeDimanche)
         };
 
         for (var index = 0; index < semaine.Jours.Count; index++)

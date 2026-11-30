@@ -1,0 +1,133 @@
+namespace MelTime.Core.Agenda;
+
+/// <summary>
+/// Repartition des majorations d'une periode, en heures decimales.
+///
+/// Les trois tranches s'additionnent pour donner <see cref="Equivalent"/> :
+/// les heures supplementaires jusqu'a 39 h comptent 1,10, celles au-dela 1,25,
+/// et les heures du dimanche 1,50.
+/// </summary>
+public readonly record struct DetailMajorations(double Dix, double VingtCinq, double Dimanche)
+{
+    /// <summary>Periode sans aucune heure majoree.</summary>
+    public static DetailMajorations Aucune => default;
+
+    /// <summary>
+    /// Equivalent en heures non majorees : c'est cette quantite qui, multipliee
+    /// par le taux horaire, donne le salaire majore.
+    /// </summary>
+    public double Equivalent =>
+        Dix * Majorations.TauxSupplementaireFaible
+        + VingtCinq * Majorations.TauxSupplementaireFort
+        + Dimanche * Majorations.TauxDimanche;
+
+    /// <summary>Vrai si aucune heure de la periode n'est majoree.</summary>
+    public bool EstVide => Dix <= 0 && VingtCinq <= 0 && Dimanche <= 0;
+
+    /// <summary>Somme deux periodes, pour cumuler un mois ou une annee.</summary>
+    public DetailMajorations Plus(DetailMajorations autre) =>
+        new(Dix + autre.Dix, VingtCinq + autre.VingtCinq, Dimanche + autre.Dimanche);
+
+    /// <summary>Heures supplementaires a 10 %.</summary>
+    public TimeSpan DureeDix => TimeSpan.FromHours(Dix);
+
+    /// <summary>Heures supplementaires a 25 %.</summary>
+    public TimeSpan DureeVingtCinq => TimeSpan.FromHours(VingtCinq);
+
+    /// <summary>Heures du dimanche majorees a 50 %.</summary>
+    public TimeSpan DureeDimanche => TimeSpan.FromHours(Dimanche);
+}
+
+/// <summary>
+/// Majorations appliquees aux heures d'une semaine.
+///
+/// Trois regles se combinent :
+///   - les heures accomplies au-dela du contrat sont des heures
+///     supplementaires, majorees de 10 % jusqu'a 39 h, puis de 25 % ;
+///   - les heures du dimanche sont majorees de 50 % ;
+///   - une heure ne recoit qu'une majoration : celle du dimanche l'emporte,
+///     elle n'est pas cumulee avec celle des heures supplementaires.
+/// </summary>
+public static class Majorations
+{
+    /// <summary>Majoration des heures supplementaires jusqu'a 39 h.</summary>
+    public const double TauxSupplementaireFaible = 1.10;
+
+    /// <summary>Majoration des heures supplementaires au-dela de 39 h.</summary>
+    public const double TauxSupplementaireFort = 1.25;
+
+    /// <summary>Majoration des heures accomplies le dimanche.</summary>
+    public const double TauxDimanche = 1.50;
+
+    /// <summary>Seuil au-dela duquel la majoration passe de 10 % a 25 %.</summary>
+    public const double SeuilSupplementaire = 39.0;
+
+    /// <summary>Index du dimanche dans une semaine, du lundi au dimanche.</summary>
+    private const int IndexDimanche = 6;
+
+    /// <summary>
+    /// Repartit les heures de la semaine entre les trois tranches majorees.
+    ///
+    /// Une journee non prise en charge est ignoree : ses heures ne sont pas
+    /// payees, elles ne peuvent donc pas etre majorees.
+    /// </summary>
+    public static DetailMajorations Calculer(SemaineTravail semaine)
+    {
+        ArgumentNullException.ThrowIfNull(semaine);
+
+        var contrat = semaine.ContratHebdomadaireMinutes / 60.0;
+
+        var cumul = 0.0;
+        var dix = 0.0;
+        var vingtCinq = 0.0;
+        var dimanche = 0.0;
+
+        for (var index = 0; index < semaine.Jours.Count; index++)
+        {
+            var jour = semaine.Jours[index];
+
+            if (jour.MaladieNonPayee)
+            {
+                continue;
+            }
+
+            var heures = (jour.DureeTravaillee ?? TimeSpan.Zero).TotalHours;
+
+            if (heures <= 0)
+            {
+                continue;
+            }
+
+            // Le dimanche l'emporte : ses heures ne recoivent pas en plus la
+            // majoration des heures supplementaires.
+            if (index == IndexDimanche)
+            {
+                dimanche += heures;
+                cumul += heures;
+                continue;
+            }
+
+            // Part des heures encore couvertes par le contrat.
+            var normales = Math.Min(heures, Math.Max(0, contrat - cumul));
+            var reste = heures - normales;
+
+            // Au-dela du contrat, la majoration augmente apres 39 h.
+            var plafondFaible = Math.Max(0, SeuilSupplementaire - Math.Max(cumul, contrat));
+            var faibles = Math.Min(reste, plafondFaible);
+
+            dix += faibles;
+            vingtCinq += reste - faibles;
+
+            cumul += heures;
+        }
+
+        return new DetailMajorations(dix, vingtCinq, dimanche);
+    }
+
+    /// <summary>
+    /// Equivalent en heures non majorees d'une semaine : il suffit de le
+    /// multiplier par le taux horaire pour obtenir le salaire.
+    /// </summary>
+    public static double HeuresMajorees(SemaineTravail semaine) =>
+        Calculer(semaine).Equivalent;
+}

@@ -28,6 +28,22 @@ public sealed class SoldeApi
     /// <summary>Total des heures travaillees sur la periode, pour le calcul des salaires.</summary>
     public string TotalTravaille { get; set; } = "00:00";
 
+    /// <summary>
+    /// Equivalent en heures non majorees sur la periode : les heures
+    /// supplementaires comptent 1,10 ou 1,25, celles du dimanche 1,50.
+    /// Multiplie par le taux horaire, il donne le salaire majore.
+    /// </summary>
+    public string HeuresMajorees { get; set; } = "0.00";
+
+    /// <summary>Heures supplementaires majorees de 10 % sur la periode.</summary>
+    public string SupDix { get; set; } = "00:00";
+
+    /// <summary>Heures supplementaires majorees de 25 % sur la periode.</summary>
+    public string SupVingtCinq { get; set; } = "00:00";
+
+    /// <summary>Heures du dimanche majorees de 50 % sur la periode.</summary>
+    public string Dimanche { get; set; } = "00:00";
+
     /// <summary>Jours de conges payes pris sur la periode.</summary>
     public int CongesPris { get; set; }
 

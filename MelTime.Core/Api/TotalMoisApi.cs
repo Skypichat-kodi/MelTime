@@ -19,4 +19,19 @@ public sealed class TotalMoisApi
 
     /// <summary>Heures manquantes par rapport au contrat pendant le mois.</summary>
     public string Manquantes { get; set; } = "00:00";
+
+    /// <summary>
+    /// Equivalent en heures non majorees sur le mois : les majorations des
+    /// heures supplementaires et du dimanche y sont integrees.
+    /// </summary>
+    public string HeuresMajorees { get; set; } = "0.00";
+
+    /// <summary>Heures supplementaires majorees de 10 % pendant le mois.</summary>
+    public string SupDix { get; set; } = "00:00";
+
+    /// <summary>Heures supplementaires majorees de 25 % pendant le mois.</summary>
+    public string SupVingtCinq { get; set; } = "00:00";
+
+    /// <summary>Heures du dimanche majorees de 50 % pendant le mois.</summary>
+    public string Dimanche { get; set; } = "00:00";
 }
