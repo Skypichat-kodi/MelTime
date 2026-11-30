@@ -321,27 +321,31 @@ public sealed class BaseClient
         {
             var modele = ChargerHorairesTypes().ModelePour(anneeIso, numero);
 
-            if (modele is not null)
+            // Les journees non prises en charge sont marquees pour etre exclues
+            // du total, qu'elles aient des horaires ou non : la saisie manuelle
+            // compte autant que le modele.
+            var nonPayees = JoursNonPrisEnCharge(semaine);
+
+            for (var index = 0; index < semaine.Jours.Count; index++)
             {
-                // Les journees d'arret recoivent leurs horaires prevus, pour
-                // l'affichage ; celles non prises en charge sont marquees pour
-                // etre exclues du total.
-                var nonPayees = JoursNonPrisEnCharge(semaine);
+                var jour = semaine.Jours[index];
 
-                for (var index = 0; index < semaine.Jours.Count && index < modele.Length; index++)
+                if (!jour.Maladie && !jour.Conge)
                 {
-                    var jour = semaine.Jours[index];
+                    continue;
+                }
 
-                    if ((!jour.Maladie && !jour.Conge) || modele[index].EstVide)
-                    {
-                        continue;
-                    }
+                jour.MaladieNonPayee = nonPayees.Contains(index);
 
+                // Les horaires du modele ne servent qu'a completer une journee
+                // qui n'en a pas : une saisie manuelle est conservee.
+                if (modele is not null && index < modele.Length && !modele[index].EstVide
+                    && jour.Arrivee is null && jour.Depart is null)
+                {
                     jour.Arrivee = modele[index].Arrivee;
                     jour.PauseDebut = modele[index].PauseDebut;
                     jour.PauseFin = modele[index].PauseFin;
                     jour.Depart = modele[index].Depart;
-                    jour.MaladieNonPayee = nonPayees.Contains(index);
                 }
             }
         }
