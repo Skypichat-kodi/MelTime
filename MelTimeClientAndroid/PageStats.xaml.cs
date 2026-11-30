@@ -155,6 +155,10 @@ public partial class PageStats : ContentPage
     private decimal? _tauxBrut;
     private decimal? _tauxNet;
 
+    /// <summary>Salaires mensuels saisis, pour l'encadre de pied de tableau.</summary>
+    private decimal? _salaireBrut;
+    private decimal? _salaireNet;
+
     private async Task ChargerAsync()
     {
         await ChargerTauxAsync();
@@ -185,6 +189,9 @@ public partial class PageStats : ContentPage
             _tauxBrut = reglages.SalaireBrut is > 0
                 ? (decimal?)((double)reglages.SalaireBrut.Value / heuresMensuelles)
                 : null;
+
+            _salaireBrut = reglages.SalaireBrut;
+            _salaireNet = reglages.SalaireNet;
 
             _tauxNet = reglages.SalaireNet is > 0
                 ? (decimal?)((double)reglages.SalaireNet.Value / heuresMensuelles)
@@ -333,27 +340,29 @@ public partial class PageStats : ContentPage
     {
         Tableau.RowDefinitions.Add(new RowDefinition(GridLength.Auto));
 
-        var brut = _tauxBrut is { } tb ? (decimal)heuresAnnee.TotalHours * tb : (decimal?)null;
-        var net = _tauxNet is { } tn ? (decimal)heuresAnnee.TotalHours * tn : (decimal?)null;
+        // Salaire contractuel : les montants saisis, sans recalcul. Une moyenne
+        // sur l'annee n'aurait de sens que si elle etait complete.
+        var brut = _salaireBrut;
+        var net = _salaireNet;
 
         var texte = new FormattedString();
 
         texte.Spans.Add(new Span
         {
-            Text = "Salaire moyen mensuel : ",
+            Text = "Salaire mensuel : ",
             TextColor = CouleurSecondaire
         });
 
         texte.Spans.Add(new Span
         {
-            Text = brut is null ? "— brut  ·  " : $"{brut.Value / 12m:N2} € brut  ·  ",
+            Text = brut is null ? "— brut  ·  " : $"{brut.Value:N2} € brut  ·  ",
             TextColor = CouleurSecondaire
         });
 
         // Le net ressort en bleu, comme sur le client Windows.
         texte.Spans.Add(new Span
         {
-            Text = net is null ? "— net" : $"{net.Value / 12m:N2} € net",
+            Text = net is null ? "— net" : $"{net.Value:N2} € net",
             TextColor = CouleurSupplementaires,
             FontAttributes = FontAttributes.Bold
         });

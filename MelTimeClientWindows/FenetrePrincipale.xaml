@@ -486,7 +486,7 @@
                     <TextBlock HorizontalAlignment="Right" FontSize="15" FontWeight="SemiBold"
                                Foreground="{StaticResource TexteSecondaire}"
                                ToolTip="Montant de l'année divisé par douze, brut et net">
-                        <Run Text="Salaire moyen mensuel : " />
+                        <Run Text="Salaire mensuel : " />
                         <Run x:Name="RunSalaireBrut" />
                         <Run x:Name="RunSalaireNet"
                              Foreground="{StaticResource Accent}" FontWeight="Bold" />
