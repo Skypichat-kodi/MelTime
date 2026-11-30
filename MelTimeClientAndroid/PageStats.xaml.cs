@@ -19,6 +19,7 @@ public partial class PageStats : ContentPage
     private static readonly Color CouleurSecondaire = Color.FromArgb("#A0A0A0");
     private static readonly Color CouleurEntete = Color.FromArgb("#2E2E2E");
     private static readonly Color CouleurAbsences = Color.FromArgb("#242424");
+    private static readonly Color CouleurSolidarite = Color.FromArgb("#FFA500");
 
     private static readonly TimeSpan SeuilLegal = TimeSpan.FromHours(35);
 
@@ -288,7 +289,7 @@ public partial class PageStats : ContentPage
 
         // Les salaires se calculent sur l'equivalent en heures majorees :
         // heures supplementaires a 10 % puis 25 %, dimanche a 50 %.
-        valeurs[5].Text = AvecSolidarite(travaille, solidarite);
+        AfficherTravaille(valeurs[5], travaille, solidarite);
         valeurs[6].Text = Montant(_tauxBrut, majorees);
         valeurs[7].Text = Montant(_tauxNet, majorees);
     }
@@ -296,12 +297,29 @@ public partial class PageStats : ContentPage
     /// <summary>
     /// Heures payees, puis la part de solidarite entre parentheses : le total
     /// des heures travaillees est la somme des deux. Les heures de solidarite
-    /// sont faites, mais ne sont pas payees.
+    /// sont faites, mais ne sont pas payees, d'ou leur couleur distincte,
+    /// la meme que celle employee pour la solidarite dans le reste de la page.
     /// </summary>
-    private static string AvecSolidarite(TimeSpan total, TimeSpan solidarite) =>
-        solidarite > TimeSpan.Zero
-            ? $"{Durees.Formater(total - solidarite)} + ({Durees.Formater(solidarite)})"
-            : Durees.Formater(total);
+    private static void AfficherTravaille(Label cible, TimeSpan total, TimeSpan solidarite)
+    {
+        if (solidarite <= TimeSpan.Zero)
+        {
+            cible.FormattedText = null;
+            cible.Text = Durees.Formater(total);
+            return;
+        }
+
+        var texte = new FormattedString();
+
+        texte.Spans.Add(new Span { Text = Durees.Formater(total - solidarite) });
+        texte.Spans.Add(new Span
+        {
+            Text = $" + ({Durees.Formater(solidarite)})",
+            TextColor = CouleurSolidarite
+        });
+
+        cible.FormattedText = texte;
+    }
 
     /// <summary>Montant calcule sur un equivalent en heures majorees.</summary>
 

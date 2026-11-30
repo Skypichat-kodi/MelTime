@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Documents;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Shapes;
@@ -76,6 +77,9 @@ public partial class FenetrePrincipale : Window
     private TimeSpan _solidariteSemaine;
     private TimeSpan _solidariteMois;
     private TimeSpan _solidariteAnnee;
+
+    /// <summary>Couleur de la solidarite, partagee avec la pastille de la colonne DIF.</summary>
+    private static readonly Color CouleurSolidarite = Color.FromRgb(0xFF, 0xA5, 0x00);
 
     /// <summary>Pastilles d'etat, une par jour et par type d'absence.</summary>
     private readonly Ellipse[] _pastillesMaladie = new Ellipse[7];
@@ -371,7 +375,7 @@ public partial class FenetrePrincipale : Window
             // colorees quand la journee est marquee. Un clic bascule l'etat.
             _pastillesMaladie[jour] = CreerPastille("Arrêt maladie", Color.FromRgb(0xFF, 0x5B, 0x5B), index: jour, type: 0);
             _pastillesConge[jour] = CreerPastille("Congé payé", Color.FromRgb(0x00, 0x78, 0xD4), index: jour, type: 1);
-            _pastillesSolidarite[jour] = CreerPastille("Journée de solidarité", Color.FromRgb(0xFF, 0xA5, 0x00), index: jour, type: 2);
+            _pastillesSolidarite[jour] = CreerPastille("Journée de solidarité", CouleurSolidarite, index: jour, type: 2);
 
             var celluleMarques = new StackPanel
             {
@@ -476,7 +480,7 @@ public partial class FenetrePrincipale : Window
 
         legende.Children.Add(PastilleLegende(Color.FromRgb(0xFF, 0x5B, 0x5B), "maladie"));
         legende.Children.Add(PastilleLegende(Color.FromRgb(0x00, 0x78, 0xD4), "congé"));
-        legende.Children.Add(PastilleLegende(Color.FromRgb(0xFF, 0xA5, 0x00), "solidarité"));
+        legende.Children.Add(PastilleLegende(CouleurSolidarite, "solidarité"));
 
         // L'alignement doit etre transmis : AjouterCellule applique sinon
         // Stretch, qui annule le centrage demande sur le panneau.
@@ -1684,15 +1688,15 @@ public partial class FenetrePrincipale : Window
         var tauxBrut = brut is > 0 ? (decimal?)((double)brut.Value / heuresMensuelles) : null;
         var tauxNet = net is > 0 ? (decimal?)((double)net.Value / heuresMensuelles) : null;
 
-        TexteTravailleSemaine.Text = AvecSolidarite(_heuresSemaine, _solidariteSemaine);
+        AfficherTravaille(TexteTravailleSemaine, _heuresSemaine, _solidariteSemaine);
         TexteBrutSemaine.Text = Montant(tauxBrut, _majoreesSemaine);
         TexteNetSemaine.Text = Montant(tauxNet, _majoreesSemaine);
 
-        TexteTravailleMois.Text = AvecSolidarite(_heuresMois, _solidariteMois);
+        AfficherTravaille(TexteTravailleMois, _heuresMois, _solidariteMois);
         TexteBrutMois.Text = Montant(tauxBrut, _majoreesMois);
         TexteNetMois.Text = Montant(tauxNet, _majoreesMois);
 
-        TexteTravailleAn.Text = AvecSolidarite(_heuresAnnee, _solidariteAnnee);
+        AfficherTravaille(TexteTravailleAn, _heuresAnnee, _solidariteAnnee);
         TexteBrutAn.Text = Montant(tauxBrut, _majoreesAnnee);
         TexteNetAn.Text = Montant(tauxNet, _majoreesAnnee);
 
@@ -1713,12 +1717,25 @@ public partial class FenetrePrincipale : Window
     /// <summary>
     /// Heures payees, puis la part de solidarite entre parentheses : le total
     /// des heures travaillees est la somme des deux. Les heures de solidarite
-    /// sont faites, mais ne sont pas payees.
+    /// sont faites, mais ne sont pas payees, d'ou leur couleur distincte,
+    /// la meme que la pastille de la colonne DIF.
     /// </summary>
-    private static string AvecSolidarite(TimeSpan total, TimeSpan solidarite) =>
-        solidarite > TimeSpan.Zero
-            ? $"{Durees.Formater(total - solidarite)} + ({Durees.Formater(solidarite)})"
-            : Durees.Formater(total);
+    private static void AfficherTravaille(TextBlock cible, TimeSpan total, TimeSpan solidarite)
+    {
+        cible.Inlines.Clear();
+
+        if (solidarite <= TimeSpan.Zero)
+        {
+            cible.Inlines.Add(new Run(Durees.Formater(total)));
+            return;
+        }
+
+        cible.Inlines.Add(new Run(Durees.Formater(total - solidarite)));
+        cible.Inlines.Add(new Run($" + ({Durees.Formater(solidarite)})")
+        {
+            Foreground = new SolidColorBrush(CouleurSolidarite)
+        });
+    }
 
     private static string Montant(decimal? taux, TimeSpan heures) =>
         taux is null || heures <= TimeSpan.Zero
