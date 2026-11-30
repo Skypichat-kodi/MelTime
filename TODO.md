@@ -18,18 +18,32 @@ ou à conserver.
 - [ ] Prévoir l'impression directe depuis le client Windows
 - [ ] Vérifier le rendu à l'impression : noir sur blanc, pas le thème sombre
 
-### Travail du jour
-
-Suivre le temps accompli au jour le jour, sans attendre la fin de semaine.
-
-- [ ] Décider de la forme : récapitulatif du jour en cours, ou liste des
-      journées déjà travaillées
-- [ ] Emplacement : panneau dans la feuille de temps, ou écran dédié
-- [ ] Rappel : les durées doivent rester cohérentes avec les totaux
-      hebdomadaires et mensuels
-
 ---
 
+## Fait le 30 novembre 2026 — version 1.0.1-51
+
+**Calculs**
+
+- Majorations fondées sur le seuil légal de 35 h : 10 % jusqu'à 39 h, 25 %
+  au-delà. Le contrat n'entre plus dans ce calcul.
+- Dimanche majoré de 50 %, sans cumul avec les heures supplémentaires.
+- Taux horaire calculé sur 151,67 h (35 × 52 / 12), et non sur le contrat.
+- Manque mensuel par mensualisation sur 151,67 h, et non sur le contrat.
+- Journée de solidarité : travaillée, non payée. Affichée « 119:45 + (4:45) »,
+  la part non payée en ambre et retirée des salaires.
+- Jour férié chômé : payé au volume du calendrier, heures affichées en rouge.
+
+**Interfaces**
+
+- Statistiques à neuf colonnes : Période, 10 %, 25 %, Dim., Manq., Diff.,
+  Travaillé, Brut, Net — chiffres seuls, jamais de libellé.
+- Android : colonnes resserrées, Travaillé élargi à 132 px pour la part de
+  solidarité ; onglet Contrat sur trois lignes.
+- Client Windows : message « service injoignable » avec bouton Réessayer
+  quand le service ne répond pas au démarrage.
+- Colonne DIF : troisième pastille, solidarité, en ambre.
+
+---
 ## Améliorations rapides
 
 ### Android — alléger l'APK
