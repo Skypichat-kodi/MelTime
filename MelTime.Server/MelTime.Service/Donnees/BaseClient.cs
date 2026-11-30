@@ -72,6 +72,7 @@ public sealed class BaseClient
                 depart      TEXT    NULL,
                 maladie     INTEGER NOT NULL DEFAULT 0,
                 conge       INTEGER NOT NULL DEFAULT 0,
+                solidarite  INTEGER NOT NULL DEFAULT 0,
                 PRIMARY KEY (annee_iso, numero, jour),
                 FOREIGN KEY (annee_iso, numero) REFERENCES semaines (annee_iso, numero) ON DELETE CASCADE
             );
@@ -127,6 +128,13 @@ public sealed class BaseClient
         {
             using var migration = connexion.CreateCommand();
             migration.CommandText = "ALTER TABLE journees ADD COLUMN conge INTEGER NOT NULL DEFAULT 0;";
+            migration.ExecuteNonQuery();
+        }
+
+        if (!colonnes.Contains("solidarite"))
+        {
+            using var migration = connexion.CreateCommand();
+            migration.CommandText = "ALTER TABLE journees ADD COLUMN solidarite INTEGER NOT NULL DEFAULT 0;";
             migration.ExecuteNonQuery();
         }
 
@@ -332,6 +340,7 @@ public sealed class BaseClient
                 jour.Depart = LireHeure(lecteur, 4);
                 jour.Maladie = lecteur.GetInt32(5) != 0;
                 jour.Conge = lecteur.GetInt32(6) != 0;
+                jour.Solidarite = lecteur.GetInt32(7) != 0;
             }
         }
 
