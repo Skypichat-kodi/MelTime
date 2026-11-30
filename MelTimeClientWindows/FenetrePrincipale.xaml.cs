@@ -1603,6 +1603,11 @@ public partial class FenetrePrincipale : Window
         TexteBrutAn.Text = Montant(tauxBrut, _heuresAnnee);
         TexteNetAn.Text = Montant(tauxNet, _heuresAnnee);
 
+        // Heures effectivement travaillees, colonne de droite.
+        TexteTravailleSemaine.Text = Durees.Formater(_heuresSemaine);
+        TexteTravailleMois.Text = Durees.Formater(_heuresMois);
+        TexteTravailleAn.Text = Durees.Formater(_heuresAnnee);
+
         // Salaire moyen mensuel : le montant annuel reparti sur douze mois.
         // Salaire contractuel : les montants saisis dans les tarifs, sans
         // recalcul. Une moyenne sur l'annee n'aurait de sens que si elle

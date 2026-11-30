@@ -48,7 +48,7 @@ public partial class PageStats : ContentPage
     {
         Tableau.ColumnDefinitions.Add(new ColumnDefinition(new GridLength(150)));
 
-        for (var colonne = 1; colonne <= 5; colonne++)
+        for (var colonne = 1; colonne <= 6; colonne++)
         {
             Tableau.ColumnDefinitions.Add(new ColumnDefinition(GridLength.Star));
         }
@@ -66,6 +66,7 @@ public partial class PageStats : ContentPage
         AjouterEntete(0, 3, "DIFFÉRENCE");
         AjouterEntete(0, 4, "BRUT");
         AjouterEntete(0, 5, "NET");
+        AjouterEntete(0, 6, "TRAVAILLÉ");
 
         AjouterLibelle(1, "Semaine affichée");
         AjouterLibelle(2, "Mois en cours");
@@ -80,9 +81,9 @@ public partial class PageStats : ContentPage
 
     private Label[] ValueLigne(int ligne)
     {
-        var valeurs = new Label[5];
+        var valeurs = new Label[6];
 
-        for (var colonne = 1; colonne <= 5; colonne++)
+        for (var colonne = 1; colonne <= 6; colonne++)
         {
             valeurs[colonne - 1] = new Label
             {
@@ -91,7 +92,7 @@ public partial class PageStats : ContentPage
                 FontAttributes = colonne == 3 ? FontAttributes.Bold : FontAttributes.None,
                 TextColor = colonne switch
                 {
-                    1 => CouleurSupplementaires,
+                    1 => CouleurManquantes,
                     2 => CouleurManquantes,
                     _ => CouleurTexte
                 },
@@ -277,6 +278,7 @@ public partial class PageStats : ContentPage
         // Precalcul des salaires : heures accomplies x taux horaire.
         valeurs[3].Text = Montant(_tauxBrut, travaille);
         valeurs[4].Text = Montant(_tauxNet, travaille);
+        valeurs[5].Text = Durees.Formater(travaille);
     }
 
     private static string Montant(decimal? taux, TimeSpan heures) =>
