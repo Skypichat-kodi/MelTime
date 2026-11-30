@@ -294,12 +294,13 @@ public partial class PageStats : ContentPage
     }
 
     /// <summary>
-    /// Heures travaillees, suivies de la part de solidarite entre parentheses
-    /// lorsqu'il y en a : ces heures sont faites, mais ne sont pas payees.
+    /// Heures payees, puis la part de solidarite entre parentheses : le total
+    /// des heures travaillees est la somme des deux. Les heures de solidarite
+    /// sont faites, mais ne sont pas payees.
     /// </summary>
     private static string AvecSolidarite(TimeSpan total, TimeSpan solidarite) =>
         solidarite > TimeSpan.Zero
-            ? $"{Durees.Formater(total)} ({Durees.Formater(solidarite)})"
+            ? $"{Durees.Formater(total - solidarite)} + ({Durees.Formater(solidarite)})"
             : Durees.Formater(total);
 
     /// <summary>Montant calcule sur un equivalent en heures majorees.</summary>
