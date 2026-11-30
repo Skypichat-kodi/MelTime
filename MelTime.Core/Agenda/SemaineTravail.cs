@@ -77,6 +77,13 @@ public sealed class SemaineTravail
 
             foreach (var jour in _jours)
             {
+                // Un arret non pris en charge garde ses horaires pour
+                // l'affichage, mais n'entre pas dans le total.
+                if (jour.MaladieNonPayee)
+                {
+                    continue;
+                }
+
                 total += jour.DureeTravaillee ?? TimeSpan.Zero;
             }
 

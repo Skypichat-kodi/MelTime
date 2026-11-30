@@ -35,6 +35,13 @@ public sealed class JourneeTravail
     public bool Maladie { get; set; }
 
     /// <summary>
+    /// Journee d'arret dont les heures ne sont pas prises en charge par
+    /// l'employeur. Les horaires prevus restent affiches pour information,
+    /// mais la duree n'entre pas dans le total de la semaine.
+    /// </summary>
+    public bool MaladieNonPayee { get; set; }
+
+    /// <summary>
     /// Journee de conges payes. Comme l'arret maladie, elle n'est pas
     /// travaillee mais reste payee au volume prevu : elle ne cree donc
     /// aucun manque par rapport au contrat.

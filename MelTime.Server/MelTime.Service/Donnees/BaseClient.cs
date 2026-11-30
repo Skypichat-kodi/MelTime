@@ -172,50 +172,35 @@ public sealed class BaseClient
     }
 
     /// <summary>
-    /// Indices des journees d'arret tombees dans le delai de carence : trois
-    /// jours au debut de chaque arret, ou seulement au premier arret de l'annee.
-    ///
-    /// Une journee de carence n'est pas payee : elle reste sans horaires, donc
-    /// sans volume travaille, et ne compte donc pas dans le salaire.
+    /// Indices des journees d'arret dont les heures ne sont pas prises en
+    /// charge : aucune si la prise en charge est totale, toutes si elle est
+    /// nulle, et celles du premier arret de l'annee si elle est annuelle.
     /// </summary>
-    private HashSet<int> JoursDeCarence(SemaineTravail semaine)
+    private HashSet<int> JoursNonPrisEnCharge(SemaineTravail semaine)
     {
         var resultat = new HashSet<int>();
 
         var carence = LireCarence();
 
-        if (carence == CarenceMaladie.Jamais)
+        // Prise en charge totale : toutes les heures comptent.
+        if (carence == CarenceMaladie.Toujours)
         {
             return resultat;
         }
 
-        // Series de jours d'arret consecutifs.
-        var serie = new List<int>();
-
-        for (var index = 0; index <= semaine.Jours.Count; index++)
+        foreach (var (index, jour) in semaine.Jours.Select((jour, index) => (index, jour)))
         {
-            var maladie = index < semaine.Jours.Count && semaine.Jours[index].Maladie;
-
-            if (maladie)
-            {
-                serie.Add(index);
-                continue;
-            }
-
-            if (serie.Count == 0)
+            if (!jour.Maladie)
             {
                 continue;
             }
 
-            if (carence == CarenceMaladie.Toujours || EstPremierArretDeLAnnee(semaine, serie[0]))
+            // Jamais : aucun arret n'est pris en charge.
+            // Une fois par an : seul le premier arret de l'annee l'est.
+            if (carence == CarenceMaladie.Jamais || !EstPremierArretDeLAnnee(semaine, index))
             {
-                foreach (var jour in serie.Take(3))
-                {
-                    resultat.Add(jour);
-                }
+                resultat.Add(index);
             }
-
-            serie = new List<int>();
         }
 
         return resultat;
@@ -328,8 +313,10 @@ public sealed class BaseClient
 
             if (modele is not null)
             {
-                // Les jours de carence ne sont pas payes : on les laisse vides.
-                var carence = JoursDeCarence(semaine);
+                // Les journees d'arret recoivent leurs horaires prevus, pour
+                // l'affichage ; celles non prises en charge sont marquees pour
+                // etre exclues du total.
+                var nonPayees = JoursNonPrisEnCharge(semaine);
 
                 for (var index = 0; index < semaine.Jours.Count && index < modele.Length; index++)
                 {
@@ -340,15 +327,11 @@ public sealed class BaseClient
                         continue;
                     }
 
-                    if (carence.Contains(index))
-                    {
-                        continue;
-                    }
-
                     jour.Arrivee = modele[index].Arrivee;
                     jour.PauseDebut = modele[index].PauseDebut;
                     jour.PauseFin = modele[index].PauseFin;
                     jour.Depart = modele[index].Depart;
+                    jour.MaladieNonPayee = nonPayees.Contains(index);
                 }
             }
         }

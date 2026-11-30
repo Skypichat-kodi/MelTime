@@ -667,6 +667,19 @@ public partial class FenetrePrincipale : Window
                 _departs[jour].Heure = EnHeure(donnee?.Depart);
                 _travaille[jour].Text = donnee?.Travaille ?? "—";
 
+                // Arret non pris en charge : les horaires restent affiches,
+                // mais le resultat du jour passe en gris.
+                if (donnee?.MaladieNonPayee == true)
+                {
+                    _travaille[jour].Foreground = Palette("TexteSecondaire");
+                    _travaille[jour].ToolTip = "Arrêt non pris en charge par l'employeur";
+                }
+                else
+                {
+                    _travaille[jour].Foreground = Palette("Texte");
+                    _travaille[jour].ToolTip = null;
+                }
+
                 var date = "  ";
                 if (donnee is not null
                     && DateOnly.TryParseExact(donnee.Date, SemaineApi.FormatDate, CultureInfo.InvariantCulture, DateTimeStyles.None, out var valeur))

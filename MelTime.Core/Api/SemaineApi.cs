@@ -126,6 +126,12 @@ public sealed class JourApi
     /// </summary>
     public bool Maladie { get; set; }
 
+    /// <summary>
+    /// Arret dont les heures ne sont pas payees : les horaires restent
+    /// affiches, mais la duree n'entre pas dans le total de la semaine.
+    /// </summary>
+    public bool MaladieNonPayee { get; set; }
+
     /// <summary>Journee de conges payes : payee au volume prevu, sans manque.</summary>
     public bool Conge { get; set; }
 

@@ -24,6 +24,9 @@ public partial class PageFeuilleTemps : ContentPage
     private static readonly Color CouleurFondMaladie = Color.FromArgb("#4A2B2B");
     private static readonly Color CouleurFondConge = Color.FromArgb("#1B3A52");
 
+    /// <summary>Heures d'un arret non pris en charge : affichees, mais effacees.</summary>
+    private static readonly Color CouleurHeuresNonPayees = Color.FromArgb("#6E6E6E");
+
     private readonly ClientApi _api;
     private readonly SessionAndroid _session = new();
 
@@ -364,6 +367,17 @@ public partial class PageFeuilleTemps : ContentPage
             _cellulesValeurs[jour][2].Text = donnee?.PauseFin ?? "--:--";
             _cellulesValeurs[jour][3].Text = donnee?.Depart ?? "--:--";
             _travaille[jour].Text = donnee?.Travaille ?? "—";
+
+            // Arret non pris en charge : les heures prevues restent affichees,
+            // mais en gris clair, pour marquer qu'elles ne comptent pas.
+            var couleurHeures = donnee?.MaladieNonPayee == true
+                ? CouleurHeuresNonPayees
+                : Color.FromArgb("#F2F2F2");
+
+            for (var colonne = 0; colonne < 4; colonne++)
+            {
+                _cellulesValeurs[jour][colonne].TextColor = couleurHeures;
+            }
 
             var fond = FondDeLaLigne(jour, donnee);
             AppliquerFond(jour, fond);
