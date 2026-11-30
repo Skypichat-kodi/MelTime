@@ -417,7 +417,12 @@ public sealed class ServeurHttp
 
             _journaliser($"Feuille de temps enregistree : {client.Identifiant}, {anneeIso}-W{numero:00}");
 
-            await RepondreAsync(contexte, 200, SemaineApi.Depuis(semaine, client.Pays));
+            // On relit depuis la base : c'est le seul moyen que la prise en
+            // charge des arrets soit appliquee a la reponse. Renvoyer le modele
+            // recu afficherait un total incluant des heures non payees.
+            var relue = baseClient.Charger(anneeIso, numero) ?? semaine;
+
+            await RepondreAsync(contexte, 200, SemaineApi.Depuis(relue, client.Pays));
             return;
         }
 
