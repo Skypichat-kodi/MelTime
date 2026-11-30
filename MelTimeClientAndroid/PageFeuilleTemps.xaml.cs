@@ -367,6 +367,9 @@ public partial class PageFeuilleTemps : ContentPage
             _cellulesValeurs[jour][2].Text = donnee?.PauseFin ?? "--:--";
             _cellulesValeurs[jour][3].Text = donnee?.Depart ?? "--:--";
             _travaille[jour].Text = donnee?.Travaille ?? "—";
+            _travaille[jour].TextColor = donnee?.MaladieNonPayee == true
+                ? CouleurHeuresNonPayees
+                : Color.FromArgb("#0078D4");
 
             // Arret non pris en charge : les heures prevues restent affichees,
             // mais en gris clair, pour marquer qu'elles ne comptent pas.

@@ -1029,6 +1029,11 @@ public partial class FenetrePrincipale : Window
             modele.Jours[jour].Depart = _departs[jour].Heure;
             modele.Jours[jour].Maladie = _estMaladie[jour];
             modele.Jours[jour].Conge = _estConge[jour];
+
+            // La prise en charge vient du serveur : sans cette marque, le total
+            // recalcule ici compterait des heures que le service exclut.
+            modele.Jours[jour].MaladieNonPayee = jour < _semaine.Jours.Count
+                && _semaine.Jours[jour].MaladieNonPayee;
         }
 
         return modele;
