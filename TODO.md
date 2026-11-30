@@ -1,6 +1,32 @@
 # MelTime — tâches à venir
 
-État au 20 novembre 2026, version **1.0.0** publiée.
+État au 30 novembre 2026, version **1.0.1-51**.
+
+---
+
+## Prochaine étape — demandée le 30 novembre 2026
+
+### Export PDF pour impression
+
+Produire un document imprimable de la feuille de temps, à remettre à l'employeur
+ou à conserver.
+
+- [ ] Choisir le périmètre : un mois civil, une semaine, ou les deux
+- [ ] Contenu attendu : jours, horaires, durées, totaux, majorations,
+      solidarité, brut et net
+- [ ] Générer le PDF côté client (bibliothèque) ou côté serveur (service)
+- [ ] Prévoir l'impression directe depuis le client Windows
+- [ ] Vérifier le rendu à l'impression : noir sur blanc, pas le thème sombre
+
+### Travail du jour
+
+Suivre le temps accompli au jour le jour, sans attendre la fin de semaine.
+
+- [ ] Décider de la forme : récapitulatif du jour en cours, ou liste des
+      journées déjà travaillées
+- [ ] Emplacement : panneau dans la feuille de temps, ou écran dédié
+- [ ] Rappel : les durées doivent rester cohérentes avec les totaux
+      hebdomadaires et mensuels
 
 ---
 
