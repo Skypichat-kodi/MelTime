@@ -1438,9 +1438,21 @@ public partial class FenetrePrincipale : Window
 
         try
         {
-            await _api.EnregistrerReglagesAsync(_reglages);
-            TexteStatut.Text = "Carence enregistrée.";
+            _reglages = await _api.EnregistrerReglagesAsync(_reglages);
 
+            // On relit ce que le serveur a retenu : s'il renvoie autre chose
+            // que le choix affiche, c'est l'enregistrement qui est en cause.
+            var relu = await _api.ReglagesAsync();
+
+            if (relu.Carence != _reglages.Carence)
+            {
+                AfficherBandeau($"Le serveur a retenu « {relu.Carence} » au lieu de « {_reglages.Carence} ».");
+            }
+
+            _reglages = relu;
+            TexteStatut.Text = $"Carence enregistrée : {relu.Carence}.";
+
+            await ChargerSemaineAsync(_semaine.AnneeIso, _semaine.Numero);
             await ChargerSemaineEnCoursAsync();
             await ChargerTotalMoisAsync();
             await ChargerSoldeAsync();
