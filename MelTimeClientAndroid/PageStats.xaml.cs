@@ -47,12 +47,22 @@ public partial class PageStats : ContentPage
 
     private void ConstruireTableau()
     {
-        Tableau.ColumnDefinitions.Add(new ColumnDefinition(new GridLength(104)));
+        // Periode : un simple mot, donc une colonne etroite.
+        Tableau.ColumnDefinitions.Add(new ColumnDefinition(new GridLength(74)));
 
-        for (var colonne = 1; colonne <= 8; colonne++)
+        // Les cinq colonnes de durees courtes se partagent la place restante.
+        for (var colonne = 1; colonne <= 5; colonne++)
         {
             Tableau.ColumnDefinitions.Add(new ColumnDefinition(GridLength.Star));
         }
+
+        // Travaille : largeur fixe, car elle peut porter deux valeurs
+        // (« 119:45 + (4:45) ») que l'on ne veut pas voir tronquees.
+        Tableau.ColumnDefinitions.Add(new ColumnDefinition(new GridLength(132)));
+
+        // Brut et net : montants, ils se partagent le reste.
+        Tableau.ColumnDefinitions.Add(new ColumnDefinition(GridLength.Star));
+        Tableau.ColumnDefinitions.Add(new ColumnDefinition(GridLength.Star));
 
         // Quatre lignes seulement : les trois periodes et leurs en-tetes.
         // Les absences et le salaire moyen ajoutent les leurs au moment voulu.
@@ -61,10 +71,10 @@ public partial class PageStats : ContentPage
             Tableau.RowDefinitions.Add(new RowDefinition(GridLength.Auto));
         }
 
-        AjouterEntete(0, 0, "PÉRIODE");
-        AjouterEntete(0, 1, "SUP. 10 %");
-        AjouterEntete(0, 2, "SUP. 25 %");
-        AjouterEntete(0, 3, "DIM. 50 %");
+        AjouterEntete(0, 0, "PÉR.");
+        AjouterEntete(0, 1, "10 %");
+        AjouterEntete(0, 2, "25 %");
+        AjouterEntete(0, 3, "DIM.");
         AjouterEntete(0, 4, "MANQ.");
         AjouterEntete(0, 5, "DIFF.");
         AjouterEntete(0, 6, "TRAVAILLÉ");
@@ -91,7 +101,7 @@ public partial class PageStats : ContentPage
             valeurs[colonne - 1] = new Label
             {
                 Text = "—",
-                FontSize = 12,
+                FontSize = 11,
                 FontAttributes = colonne == 5 ? FontAttributes.Bold : FontAttributes.None,
                 LineBreakMode = LineBreakMode.NoWrap,
                 HorizontalTextAlignment = TextAlignment.Center,
