@@ -11,4 +11,10 @@ public sealed class ProfilApi
     /// et le solde repart alors de la premiere semaine saisie.
     /// </summary>
     public string? DebutContrat { get; set; }
+
+    /// <summary>
+    /// Contrat hebdomadaire, en minutes. Null laisse celui de la fiche inchange.
+    /// C'est la valeur reprise par les semaines jamais saisies.
+    /// </summary>
+    public int? ContratHebdomadaireMinutes { get; set; }
 }

@@ -128,10 +128,16 @@ public sealed class ClientApi : IDisposable
     /// Met a jour la date de debut de contrat. Le serveur renvoie le profil
     /// complet, contrat et pays compris.
     /// </summary>
-    public async Task<Client> EnregistrerProfilAsync(string? debutContrat, CancellationToken arret = default)
+    public async Task<Client> EnregistrerProfilAsync(string? debutContrat, int? contratMinutes = null, CancellationToken arret = default)
     {
+        var corps = new ProfilApi
+        {
+            DebutContrat = debutContrat,
+            ContratHebdomadaireMinutes = contratMinutes
+        };
+
         using var reponse = await _http
-            .PutAsJsonAsync("/api/profil", new ProfilApi { DebutContrat = debutContrat }, ProtocoleJson.Options, arret)
+            .PutAsJsonAsync("/api/profil", corps, ProtocoleJson.Options, arret)
             .ConfigureAwait(false);
 
         await ExigerSuccesAsync(reponse, arret).ConfigureAwait(false);

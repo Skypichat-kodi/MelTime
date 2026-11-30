@@ -1206,6 +1206,28 @@ public partial class FenetrePrincipale : Window
 
         MettreAJourTotaux();
         MarquerModifie(true);
+
+        // Le contrat vaut aussi pour les semaines a venir : on le reporte sur
+        // la fiche client, sans quoi il faudrait le ressaisir chaque mois.
+        _ = EnregistrerContratAuProfilAsync();
+    }
+
+    /// <summary>
+    /// Reporte le contrat sur la fiche client. Les semaines deja enregistrees
+    /// gardent le leur : seul l'avenir est concerne.
+    /// </summary>
+    private async Task EnregistrerContratAuProfilAsync()
+    {
+        try
+        {
+            var debut = Profil.DebutContrat?.ToString(SemaineApi.FormatDate, CultureInfo.InvariantCulture);
+
+            await _api.EnregistrerProfilAsync(debut, ContratMinutes);
+        }
+        catch (Exception ex)
+        {
+            AfficherBandeau("Contrat non reporté sur la fiche : " + ex.Message);
+        }
     }
 
     private void EffacerJour(int jour)

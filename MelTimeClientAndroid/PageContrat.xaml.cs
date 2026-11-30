@@ -109,14 +109,11 @@ public partial class PageContrat : ContentPage
 
     private async void Valider_Clicked(object? sender, EventArgs e)
     {
-        var heures = ChoixHeures.SelectedIndex < 0 ? 0 : ChoixHeures.SelectedIndex;
-        var minutes = ChoixMinutes.SelectedIndex < 0 ? 0 : ChoixMinutes.SelectedIndex * 5;
-
         await EnregistrerDebutAsync();
         await EnregistrerCarenceAsync();
 
         await Navigation.PopModalAsync();
-        _resultat.TrySetResult(heures * 60 + minutes);
+        _resultat.TrySetResult(ContratChoisi());
     }
 
     /// <summary>
@@ -127,7 +124,10 @@ public partial class PageContrat : ContentPage
     {
         DateOnly? nouvelle = _dateEffacee ? null : DateOnly.FromDateTime(ChampDebut.Date ?? DateTime.Today);
 
-        if (nouvelle == _profil.DebutContrat)
+        var contrat = ContratChoisi();
+
+        // Rien a envoyer si ni la date ni le contrat n'ont change.
+        if (nouvelle == _profil.DebutContrat && contrat == _profil.ContratHebdomadaireMinutes)
         {
             return;
         }
@@ -135,14 +135,25 @@ public partial class PageContrat : ContentPage
         try
         {
             var profil = await _api.EnregistrerProfilAsync(
-                nouvelle?.ToString(SemaineApi.FormatDate, System.Globalization.CultureInfo.InvariantCulture));
+                nouvelle?.ToString(SemaineApi.FormatDate, System.Globalization.CultureInfo.InvariantCulture),
+                ContratChoisi());
 
             _profil.DebutContrat = profil.DebutContrat;
+            _profil.ContratHebdomadaireMinutes = profil.ContratHebdomadaireMinutes;
         }
         catch (Exception ex)
         {
             await DisplayAlertAsync("MelTime", "Date non enregistrée : " + ex.Message, "Compris");
         }
+    }
+
+    /// <summary>Contrat choisi dans les deux listes, en minutes.</summary>
+    private int ContratChoisi()
+    {
+        var heures = ChoixHeures.SelectedIndex < 0 ? 0 : ChoixHeures.SelectedIndex;
+        var minutes = ChoixMinutes.SelectedIndex < 0 ? 0 : ChoixMinutes.SelectedIndex * 5;
+
+        return heures * 60 + minutes;
     }
 
     /// <summary>

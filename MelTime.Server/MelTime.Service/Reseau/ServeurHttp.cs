@@ -177,6 +177,14 @@ public sealed class ServeurHttp
                         ? debut
                         : null;
 
+                    // Le contrat saisi dans le client devient celui de la fiche :
+                    // les semaines jamais saisies le reprennent ensuite.
+                    if (recu.ContratHebdomadaireMinutes is { } contrat
+                        && contrat >= 60 && contrat <= 3600)
+                    {
+                        client.ContratHebdomadaireMinutes = contrat;
+                    }
+
                     _baseAdministration.Modifier(client);
                     _journaliser($"Date de debut de contrat mise a jour : {client.Identifiant}");
 
