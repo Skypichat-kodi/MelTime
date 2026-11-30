@@ -232,7 +232,9 @@ public sealed class BaseClient
         for (; lundi < date; lundi = lundi.AddDays(7))
         {
             var (annee, numero) = SemaineTravail.SemaineIsoDe(lundi);
-            var precedente = Charger(annee, numero);
+            // Chargement brut : reappliquer la prise en charge ici relancerait
+            // ce meme parcours, jusqu'a saturer la pile.
+            var precedente = Charger(annee, numero, appliquerPriseEnCharge: false);
 
             if (precedente is not null && precedente.Jours.Any(j => j.Maladie && j.Date < date))
             {
@@ -247,6 +249,14 @@ public sealed class BaseClient
     /// Charge une semaine. Retourne null si elle n'a jamais ete saisie.
     /// </summary>
     public SemaineTravail? Charger(int anneeIso, int numero)
+        => Charger(anneeIso, numero, appliquerPriseEnCharge: true);
+
+    /// <summary>
+    /// Charge une semaine. Le parametre interne evite la recursion : la prise
+    /// en charge annuelle doit consulter les semaines precedentes, sans quoi
+    /// elle se rappellerait elle-meme indefiniment.
+    /// </summary>
+    private SemaineTravail? Charger(int anneeIso, int numero, bool appliquerPriseEnCharge)
     {
         using var connexion = Ouvrir();
 
@@ -307,7 +317,7 @@ public sealed class BaseClient
         // Une journee d'arret ou de conges est payee au volume prevu : on lui
         // donne les horaires du modele, faute de quoi elle apparaitrait comme
         // un manque par rapport au contrat.
-        if (semaine.Jours.Any(j => j.Maladie || j.Conge))
+        if (appliquerPriseEnCharge && semaine.Jours.Any(j => j.Maladie || j.Conge))
         {
             var modele = ChargerHorairesTypes().ModelePour(anneeIso, numero);
 
