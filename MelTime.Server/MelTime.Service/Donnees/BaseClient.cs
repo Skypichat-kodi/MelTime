@@ -380,60 +380,7 @@ public sealed class BaseClient
             }
         }
 
-        // Un jour ferie chome est paye comme une journee ordinaire : il couvre
-        // le contrat sans creer de manque.
-        if (appliquerPriseEnCharge)
-        {
-            AppliquerFeries(semaine, ChargerHorairesTypes().ModelePour(anneeIso, numero));
-        }
-
         return semaine;
-    }
-
-    /// <summary>
-    /// Complete les journees feriees chomees avec les horaires du modele.
-    ///
-    /// Un jour ferie non travaille est paye au volume qu'on aurait accompli :
-    /// sans cela, la journee vaudrait zero heure et creuserait le manque du
-    /// mois. Une journee feriee effectivement travaillee garde ses horaires,
-    /// et les majorations s'y appliquent normalement.
-    /// </summary>
-    private static void AppliquerFeries(SemaineTravail semaine, IReadOnlyList<HorairesJour>? modele)
-    {
-        if (modele is null)
-        {
-            return;
-        }
-
-        for (var index = 0; index < semaine.Jours.Count && index < modele.Count; index++)
-        {
-            var jour = semaine.Jours[index];
-
-            // Seules les journees vides sont concernees : une saisie, un arret
-            // ou un conge suivent leur propre regle.
-            if (jour.Arrivee is not null || jour.Depart is not null
-                || jour.Maladie || jour.Conge || jour.Solidarite)
-            {
-                continue;
-            }
-
-            if (!JoursFeries.EstFerie(jour.Date))
-            {
-                continue;
-            }
-
-            var defaut = modele[index];
-
-            if (defaut.EstVide)
-            {
-                continue;
-            }
-
-            jour.Arrivee = defaut.Arrivee;
-            jour.PauseDebut = defaut.PauseDebut;
-            jour.PauseFin = defaut.PauseFin;
-            jour.Depart = defaut.Depart;
-        }
     }
 
     /// <summary>
