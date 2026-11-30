@@ -101,11 +101,12 @@ public partial class PageReglages : ContentPage
         {
             TexteEtat.Text = "Enregistrement…";
 
-            _reglages = await _api.EnregistrerReglagesAsync(new ReglagesApi
-            {
-                SalaireBrut = LireMontant(ChampBrut.Text),
-                SalaireNet = LireMontant(ChampNet.Text)
-            });
+            // La carence fait partie des memes reglages : la conserver,
+            // sinon l'enregistrement des salaires la remettrait a zero.
+            _reglages.SalaireBrut = LireMontant(ChampBrut.Text);
+            _reglages.SalaireNet = LireMontant(ChampNet.Text);
+
+            _reglages = await _api.EnregistrerReglagesAsync(_reglages);
 
             TexteEtat.Text = "Enregistré.";
         }

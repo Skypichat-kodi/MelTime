@@ -65,6 +65,7 @@
                    TextColor="{StaticResource MelTexteSecondaire}" FontSize="13" />
 
             <Picker x:Name="ChoixCarence" WidthRequest="230"
+                    SelectedIndexChanged="Carence_Changee"
                     BackgroundColor="{StaticResource MelSurface}"
                     TextColor="{StaticResource MelTexte}" />
         </HorizontalStackLayout>

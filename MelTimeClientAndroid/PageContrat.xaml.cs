@@ -21,6 +21,9 @@ public partial class PageContrat : ContentPage
 
     private bool _dateEffacee;
 
+    /// <summary>Vrai une fois la carence lue : evite d'enregistrer au chargement.</summary>
+    private bool _carenceChargee;
+
     public PageContrat(ClientApi api, Client profil, TaskCompletionSource<int?> resultat)
     {
         InitializeComponent();
@@ -54,6 +57,19 @@ public partial class PageContrat : ContentPage
         Loaded += async (_, _) => await ChargerCarenceAsync();
     }
 
+    /// <summary>
+    /// Enregistre des que le choix change : l'utilisateur n'a pas a valider
+    /// la page entiere pour cela.
+    /// </summary>
+    private async void Carence_Changee(object? sender, EventArgs e)
+    {
+        // Ignore la selection posee au chargement.
+        if (_carenceChargee)
+        {
+            await EnregistrerCarenceAsync();
+        }
+    }
+
     /// <summary>Quatre elements en ligne : le paysage suffit largement.</summary>
     protected override void OnAppearing()
     {
@@ -74,6 +90,8 @@ public partial class PageContrat : ContentPage
                 2 => 2,
                 _ => 1
             };
+
+            _carenceChargee = true;
         }
         catch (Exception)
         {

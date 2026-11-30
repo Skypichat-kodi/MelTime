@@ -1471,11 +1471,10 @@ public partial class FenetrePrincipale : Window
     /// <summary>Envoie les salaires saisis au service.</summary>
     private async Task EnregistrerSalairesAsync()
     {
-        _reglages = new ReglagesApi
-        {
-            SalaireBrut = LireMontant(ChampSalaireBrut.Text),
-            SalaireNet = LireMontant(ChampSalaireNet.Text)
-        };
+        // La carence fait partie des memes reglages : la conserver, sinon
+        // l'enregistrement des salaires la remettrait a sa valeur par defaut.
+        _reglages.SalaireBrut = LireMontant(ChampSalaireBrut.Text);
+        _reglages.SalaireNet = LireMontant(ChampSalaireNet.Text);
 
         await _api.EnregistrerReglagesAsync(_reglages);
 
