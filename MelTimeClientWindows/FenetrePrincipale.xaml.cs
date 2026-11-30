@@ -1031,11 +1031,19 @@ public partial class FenetrePrincipale : Window
             var cellule = modele.Jours[jour];
             var chronologique = cellule.EstChronologique;
 
+            // Un jour ferie chome est paye au volume prevu, mais ses heures ne
+            // sont pas accomplies : elles s'affichent en rouge, comme une
+            // absence, pour qu'on ne les confonde pas avec du travail reel.
+            var ferie = jour < _semaine.Jours.Count && _semaine.Jours[jour].Ferie;
+
             _travaille[jour].Text = chronologique ? Durees.Formater(cellule.DureeTravaillee) : "⚠";
-            _travaille[jour].Foreground = chronologique ? Palette("Accent") : Palette("Erreur");
-            _travaille[jour].ToolTip = chronologique
-                ? null
-                : cellule.Valider().FirstOrDefault();
+            _travaille[jour].Foreground = chronologique && !ferie
+                ? Palette("Accent")
+                : Palette("Erreur");
+
+            _travaille[jour].ToolTip = !chronologique
+                ? cellule.Valider().FirstOrDefault()
+                : ferie ? "Jour férié chômé : payé au volume prévu, sans être travaillé" : null;
         }
 
         // Une journee incoherente ne produit aucun total : il faut le dire clairement,

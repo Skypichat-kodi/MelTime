@@ -380,7 +380,60 @@ public sealed class BaseClient
             }
         }
 
+        // Un jour ferie chome est paye au volume prevu : on lui donne les
+        // horaires du modele, faute de quoi la journee vaudrait zero heure et
+        // creuserait le manque du mois. Le client affiche ces heures en rouge,
+        // pour marquer qu'elles ne sont pas reellement travaillees.
+        if (appliquerPriseEnCharge)
+        {
+            AppliquerFeries(semaine, ChargerHorairesTypes().ModelePour(anneeIso, numero));
+        }
+
         return semaine;
+    }
+
+    /// <summary>
+    /// Complete les journees feriees chomees avec les horaires du modele.
+    ///
+    /// Une journee feriee effectivement travaillee garde ses horaires, et les
+    /// majorations s'y appliquent normalement. Seules les journees vides sont
+    /// completees, et jamais celles qui portent un arret, un conge ou une
+    /// journee de solidarite.
+    /// </summary>
+    private static void AppliquerFeries(SemaineTravail semaine, IReadOnlyList<HorairesJour>? modele)
+    {
+        if (modele is null)
+        {
+            return;
+        }
+
+        for (var index = 0; index < semaine.Jours.Count && index < modele.Count; index++)
+        {
+            var jour = semaine.Jours[index];
+
+            if (jour.Arrivee is not null || jour.Depart is not null
+                || jour.Maladie || jour.Conge || jour.Solidarite)
+            {
+                continue;
+            }
+
+            if (!JoursFeries.EstFerie(jour.Date))
+            {
+                continue;
+            }
+
+            var defaut = modele[index];
+
+            if (defaut.EstVide)
+            {
+                continue;
+            }
+
+            jour.Arrivee = defaut.Arrivee;
+            jour.PauseDebut = defaut.PauseDebut;
+            jour.PauseFin = defaut.PauseFin;
+            jour.Depart = defaut.Depart;
+        }
     }
 
     /// <summary>

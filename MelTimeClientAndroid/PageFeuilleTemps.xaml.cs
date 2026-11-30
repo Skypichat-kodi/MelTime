@@ -28,6 +28,9 @@ public partial class PageFeuilleTemps : ContentPage
     /// <summary>Heures d'un arret non pris en charge : affichees, mais effacees.</summary>
     private static readonly Color CouleurHeuresNonPayees = Color.FromArgb("#6E6E6E");
 
+    /// <summary>Heures d'un jour ferie chome : payees, mais non accomplies.</summary>
+    private static readonly Color CouleurHeuresFerie = Color.FromArgb("#FF5B5B");
+
     private readonly ClientApi _api;
     private readonly SessionAndroid _session = new();
 
@@ -368,9 +371,12 @@ public partial class PageFeuilleTemps : ContentPage
             _cellulesValeurs[jour][2].Text = donnee?.PauseFin ?? "--:--";
             _cellulesValeurs[jour][3].Text = donnee?.Depart ?? "--:--";
             _travaille[jour].Text = donnee?.Travaille ?? "—";
+
+            // Jour ferie chome : les heures sont payees au volume prevu, sans
+            // etre accomplies. Elles s'affichent en rouge, comme une absence.
             _travaille[jour].TextColor = donnee?.MaladieNonPayee == true
                 ? CouleurHeuresNonPayees
-                : Color.FromArgb("#0078D4");
+                : donnee?.Ferie == true ? CouleurHeuresFerie : Color.FromArgb("#0078D4");
 
             // Arret non pris en charge : les heures prevues restent affichees,
             // mais en gris clair, pour marquer qu'elles ne comptent pas.
