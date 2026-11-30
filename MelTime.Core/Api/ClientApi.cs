@@ -136,9 +136,10 @@ public sealed class ClientApi : IDisposable
             ContratHebdomadaireMinutes = contratMinutes
         };
 
-        using var reponse = await _http
-            .PutAsJsonAsync("/api/profil", corps, ProtocoleJson.Options, arret)
-            .ConfigureAwait(false);
+        using var requete = CreerRequete(HttpMethod.Put, "/api/profil");
+        requete.Content = JsonContent.Create(corps, options: ProtocoleJson.Options);
+
+        using var reponse = await _http.SendAsync(requete, arret).ConfigureAwait(false);
 
         await ExigerSuccesAsync(reponse, arret).ConfigureAwait(false);
 
