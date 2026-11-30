@@ -236,7 +236,7 @@ public sealed class ServeurHttp
                         Supplementaires = Durees.Formater(supplementaires),
                         Manquantes = Durees.Formater(manquantes),
                         TotalTravaille = Durees.Formater(totalAn),
-                        HeuresMajorees = majorees.Equivalent.ToString("0.00", CultureInfo.InvariantCulture),
+                        HeuresMajorees = (totalAn.TotalHours + majorees.Supplement).ToString("0.00", CultureInfo.InvariantCulture),
                         SupDix = Durees.Formater(majorees.DureeDix),
                         SupVingtCinq = Durees.Formater(majorees.DureeVingtCinq),
                         Dimanche = Durees.Formater(majorees.DureeDimanche),
@@ -689,7 +689,7 @@ public sealed class ServeurHttp
 
         var total = BaseDuClient(client.Id).TotalDuMois(annee, mois);
         var (moisSup, moisManque) = BaseDuClient(client.Id).BilanDuMois(annee, mois, client.ContratHebdomadaireMinutes);
-        var moisMajorees = BaseDuClient(client.Id).TotalDuMoisMajorees(annee, mois);
+        var moisMajorees = BaseDuClient(client.Id).TotalDuMoisMajorees(annee, mois, client.ContratHebdomadaireMinutes);
 
         await RepondreAsync(contexte, 200, new TotalMoisApi
         {
@@ -698,7 +698,7 @@ public sealed class ServeurHttp
             TotalTravaille = Durees.Formater(total),
             Supplementaires = Durees.Formater(moisSup),
             Manquantes = Durees.Formater(moisManque),
-            HeuresMajorees = moisMajorees.Equivalent.ToString("0.00", CultureInfo.InvariantCulture),
+            HeuresMajorees = (total.TotalHours + moisMajorees.Supplement).ToString("0.00", CultureInfo.InvariantCulture),
             SupDix = Durees.Formater(moisMajorees.DureeDix),
             SupVingtCinq = Durees.Formater(moisMajorees.DureeVingtCinq),
             Dimanche = Durees.Formater(moisMajorees.DureeDimanche)

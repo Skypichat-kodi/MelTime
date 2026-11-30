@@ -674,7 +674,7 @@ public sealed class BaseClient
     /// au mois de son lundi, ce qui evite qu'une semaine a cheval soit comptee
     /// deux fois.
     /// </summary>
-    public DetailMajorations TotalDuMoisMajorees(int annee, int mois)
+    public DetailMajorations TotalDuMoisMajorees(int annee, int mois, int contratParDefautMinutes = 2100)
     {
         var premier = new DateOnly(annee, mois, 1);
         var dernier = premier.AddMonths(1).AddDays(-1);
@@ -697,6 +697,7 @@ public sealed class BaseClient
             if (semaine is null)
             {
                 semaine = SemaineTravail.Creer(anneeIso, numero);
+                semaine.ContratHebdomadaireMinutes = contratParDefautMinutes;
                 AppliquerModele(semaine, types.ModelePour(anneeIso, numero));
             }
 

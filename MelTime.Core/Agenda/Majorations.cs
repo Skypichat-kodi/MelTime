@@ -13,13 +13,14 @@ public readonly record struct DetailMajorations(double Dix, double VingtCinq, do
     public static DetailMajorations Aucune => default;
 
     /// <summary>
-    /// Equivalent en heures non majorees : c'est cette quantite qui, multipliee
-    /// par le taux horaire, donne le salaire majore.
+    /// Heures gagnees par les majorations, en heures normales : une heure
+    /// supplementaire a 10 % ajoute 0,10 h, une heure du dimanche 0,50 h.
+    /// A ajouter au temps travaille pour obtenir l'equivalent paye.
     /// </summary>
-    public double Equivalent =>
-        Dix * Majorations.TauxSupplementaireFaible
-        + VingtCinq * Majorations.TauxSupplementaireFort
-        + Dimanche * Majorations.TauxDimanche;
+    public double Supplement =>
+        Dix * (Majorations.TauxSupplementaireFaible - 1)
+        + VingtCinq * (Majorations.TauxSupplementaireFort - 1)
+        + Dimanche * (Majorations.TauxDimanche - 1);
 
     /// <summary>Vrai si aucune heure de la periode n'est majoree.</summary>
     public bool EstVide => Dix <= 0 && VingtCinq <= 0 && Dimanche <= 0;
@@ -147,9 +148,13 @@ public static class Majorations
     }
 
     /// <summary>
-    /// Equivalent en heures non majorees d'une semaine : il suffit de le
-    /// multiplier par le taux horaire pour obtenir le salaire.
+    /// Equivalent paye d'une semaine : le temps travaille, augmente des
+    /// majorations. Multiplie par le taux horaire, il donne le salaire.
     /// </summary>
-    public static double HeuresMajorees(SemaineTravail semaine) =>
-        Calculer(semaine).Equivalent;
+    public static double HeuresMajorees(SemaineTravail semaine)
+    {
+        ArgumentNullException.ThrowIfNull(semaine);
+
+        return semaine.TotalTravaille.TotalHours + Calculer(semaine).Supplement;
+    }
 }
