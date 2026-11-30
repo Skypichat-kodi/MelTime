@@ -149,7 +149,7 @@
                        Foreground="{StaticResource TexteSecondaire}" />
 
             <!-- Jours de carence des arrets maladie -->
-            <StackPanel Grid.Column="7" Orientation="Horizontal" VerticalAlignment="Center"
+            <StackPanel Grid.Column="6" Orientation="Horizontal" VerticalAlignment="Center"
                         Margin="24,0,0,0">
                 <TextBlock Text="Carence :" VerticalAlignment="Center"
                            Foreground="{StaticResource TexteSecondaire}" />
@@ -158,6 +158,12 @@
                           ToolTip="Trois jours non payés au début d'un arrêt maladie"
                           SelectionChanged="Carence_Modifiee" />
             </StackPanel>
+
+            <!-- Message d'enregistrement, a droite de la carence : rien ne
+                 peut le recouvrir. -->
+            <TextBlock x:Name="TexteStatut" Grid.Column="7" VerticalAlignment="Center"
+                       Margin="24,0,0,0" FontSize="12"
+                       HorizontalAlignment="Right" Foreground="{StaticResource TexteSecondaire}" />
         </Grid>
 
         <!-- ============================================================
@@ -500,17 +506,11 @@
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
 
-            <!-- Version et information de mise a jour, a gauche de la barre -->
-            <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
-                <TextBlock x:Name="TexteVersion"
-                           VerticalAlignment="Center" FontSize="11"
-                           Foreground="{StaticResource TexteSecondaire}"
-                           ToolTip="Version issue de Git" />
-
-                <TextBlock x:Name="TexteStatut" Margin="16,0,0,0"
-                           VerticalAlignment="Center" FontSize="11"
-                           Foreground="{StaticResource TexteSecondaire}" />
-            </StackPanel>
+            <!-- Version, discrete dans le coin inferieur gauche. -->
+            <TextBlock x:Name="TexteVersion"
+                       VerticalAlignment="Center" FontSize="11"
+                       Foreground="{StaticResource TexteSecondaire}"
+                       ToolTip="Version issue de Git" />
 
             <Button x:Name="BoutonHorairesDefaut" Grid.Column="1" Content="Calendriers par défaut"
                     Style="{StaticResource BoutonSecondaire}" Width="210" Height="38" Margin="0,0,10,0"
