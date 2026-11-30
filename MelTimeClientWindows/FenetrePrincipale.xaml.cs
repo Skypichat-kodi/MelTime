@@ -635,7 +635,6 @@ public partial class FenetrePrincipale : Window
 
             _semaine = await _api.ChargerSemaineAsync(anneeIso, numero);
             AfficherSemaine();
-            await ChargerSemaineEnCoursAsync();
             await ChargerTotalMoisAsync();
         }
         catch (UnauthorizedAccessException)
@@ -783,38 +782,6 @@ public partial class FenetrePrincipale : Window
     /// On se base sur la date du lundi : une semaine a cheval sur deux mois
     /// est donc rattachee au mois de son premier jour.
     /// </summary>
-    /// <summary>
-    /// Remplit la ligne « Semaine » du tableau avec la semaine civile en cours,
-    /// et non celle qui est consultee : c'est la reference du quotidien.
-    /// </summary>
-    private async Task ChargerSemaineEnCoursAsync()
-    {
-        try
-        {
-            var (annee, numero) = SemaineTravail.SemaineIsoDe(DateOnly.FromDateTime(DateTime.Today));
-
-            var semaine = await _api.ChargerSemaineAsync(annee, numero);
-            var modele = SemaineApiVersModele(semaine);
-
-            var seuil = TimeSpan.FromHours(35);
-            var contrat = TimeSpan.FromMinutes(modele.ContratHebdomadaireMinutes);
-
-            var sup = modele.TotalTravaille > seuil ? modele.TotalTravaille - seuil : TimeSpan.Zero;
-            var manque = modele.TotalTravaille < contrat ? contrat - modele.TotalTravaille : TimeSpan.Zero;
-
-            TexteSupSemaine.Text = $"Heures Sup : {Durees.Formater(sup)}";
-            TexteManqueSemaine.Text = $"Manque : {Durees.Formater(manque)}";
-            AfficherDifference(TexteDiffSemaine, sup, manque);
-
-            _heuresSemaine = modele.TotalTravaille;
-            AfficherSalairesPeriodes();
-        }
-        catch (Exception)
-        {
-            // Information annexe : son echec ne bloque pas la feuille.
-        }
-    }
-
     /// <summary>Convertit la semaine recue du service en modele de calcul.</summary>
     private static SemaineTravail SemaineApiVersModele(SemaineApi semaine) => semaine.VersModele();
 
@@ -980,6 +947,18 @@ public partial class FenetrePrincipale : Window
         }
 
         var modele = ConstruireModele();
+
+        // Bilan de la semaine affichee : au-dela de 35 h, puis ce qui manque
+        // par rapport au contrat de cette semaine.
+        var seuil = TimeSpan.FromHours(35);
+        var contrat = TimeSpan.FromMinutes(modele.ContratHebdomadaireMinutes);
+
+        var sup = modele.TotalTravaille > seuil ? modele.TotalTravaille - seuil : TimeSpan.Zero;
+        var manque = modele.TotalTravaille < contrat ? contrat - modele.TotalTravaille : TimeSpan.Zero;
+
+        TexteSupSemaine.Text = $"Heures Sup : {Durees.Formater(sup)}";
+        TexteManqueSemaine.Text = $"Manque : {Durees.Formater(manque)}";
+        AfficherDifference(TexteDiffSemaine, sup, manque);
 
         _totalTravaille.Text = Durees.Formater(modele.TotalTravaille);
 
@@ -1373,7 +1352,6 @@ public partial class FenetrePrincipale : Window
                 _semaine = await _api.EnregistrerSemaineAsync(SemaineApi.Depuis(modele));
 
                 AfficherSemaine();
-                await ChargerSemaineEnCoursAsync();
                 await ChargerTotalMoisAsync();
             }
 
@@ -1458,7 +1436,6 @@ public partial class FenetrePrincipale : Window
             TexteStatut.Text = $"Carence enregistrée : {relu.Carence}.";
 
             await ChargerSemaineAsync(_semaine.AnneeIso, _semaine.Numero);
-            await ChargerSemaineEnCoursAsync();
             await ChargerTotalMoisAsync();
             await ChargerSoldeAsync();
         }
