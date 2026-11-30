@@ -233,7 +233,7 @@ public sealed class ServeurHttp
                     await RepondreAsync(contexte, 200, new SoldeApi
                     {
                         Semaines = 52,
-                        Supplementaires = Durees.Formater(supplementaires),
+                        Supplementaires = Durees.Formater(majorees.DureeDix + majorees.DureeVingtCinq + majorees.DureeDimanche),
                         Manquantes = Durees.Formater(manquantes),
                         TotalTravaille = Durees.Formater(totalAn),
                         Solidarite = Durees.Formater(solidariteAn),
@@ -689,7 +689,7 @@ public sealed class ServeurHttp
         }
 
         var total = BaseDuClient(client.Id).TotalDuMois(annee, mois);
-        var (moisSup, _) = BaseDuClient(client.Id).BilanDuMois(annee, mois, client.ContratHebdomadaireMinutes);
+
         var moisMajorees = BaseDuClient(client.Id).TotalDuMoisMajorees(annee, mois, client.ContratHebdomadaireMinutes);
 
         // Les heures de solidarite sont travaillees mais non payees.
@@ -697,7 +697,7 @@ public sealed class ServeurHttp
         var moisSolidarite = BaseDuClient(client.Id).TotalDuMoisSolidarite(annee, mois);
 
         // Le manque se mesure par mensualisation, pas par semaine.
-        var moisManque = BaseDuClient(client.Id).ManqueDuMois(annee, mois, client.ContratHebdomadaireMinutes);
+        var moisManque = BaseDuClient(client.Id).ManqueDuMois(annee, mois);
 
         await RepondreAsync(contexte, 200, new TotalMoisApi
         {
@@ -705,7 +705,7 @@ public sealed class ServeurHttp
             Mois = mois,
             TotalTravaille = Durees.Formater(total),
             Solidarite = Durees.Formater(moisSolidarite),
-            Supplementaires = Durees.Formater(moisSup),
+            Supplementaires = Durees.Formater(moisMajorees.DureeDix + moisMajorees.DureeVingtCinq + moisMajorees.DureeDimanche),
             Manquantes = Durees.Formater(moisManque),
             HeuresMajorees = (moisPaye.TotalHours + moisMajorees.Supplement).ToString("0.00", CultureInfo.InvariantCulture),
             SupDix = Durees.Formater(moisMajorees.DureeDix),

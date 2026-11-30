@@ -678,19 +678,18 @@ public sealed class BaseClient
     /// <summary>
     /// Manque d'un mois civil, mesure par mensualisation.
     ///
-    /// Un mois doit representer le contrat hebdomadaire ramene sur douze
-    /// mois : contrat x 52 / 12. Pour 35 h, cela fait 151 h 40. C'est la
-    /// reference de la paie, et elle ne depend ni du nombre de semaines que
-    /// contient le mois, ni des semaines a cheval.
+    /// Un mois doit representer 35 h ramenees sur douze mois, soit 151,67 h.
+    /// C'est la reference de la paie, la meme que celle du taux horaire : le
+    /// contrat du client, lui, n'est qu'informatif. La reference ne depend ni
+    /// du nombre de semaines que contient le mois, ni des semaines a cheval.
     ///
     /// Un mois sans manque renvoie zero : le surplus n'est pas reporting.
     /// </summary>
-    public TimeSpan ManqueDuMois(int annee, int mois, int contratMinutes)
+    public TimeSpan ManqueDuMois(int annee, int mois)
     {
-        // Arrondi a la minute, comme la mensualisation legale.
-        var mensualisation = contratMinutes * 52.0 / 12.0;
+        var mensualisation = TimeSpan.FromHours(Mensualisation.Heures);
 
-        var manque = TimeSpan.FromMinutes(mensualisation) - TotalDuMois(annee, mois);
+        var manque = mensualisation - TotalDuMois(annee, mois);
 
         return manque > TimeSpan.Zero ? manque : TimeSpan.Zero;
     }
