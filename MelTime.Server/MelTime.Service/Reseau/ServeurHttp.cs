@@ -688,8 +688,11 @@ public sealed class ServeurHttp
         }
 
         var total = BaseDuClient(client.Id).TotalDuMois(annee, mois);
-        var (moisSup, moisManque) = BaseDuClient(client.Id).BilanDuMois(annee, mois, client.ContratHebdomadaireMinutes);
+        var (moisSup, _) = BaseDuClient(client.Id).BilanDuMois(annee, mois, client.ContratHebdomadaireMinutes);
         var moisMajorees = BaseDuClient(client.Id).TotalDuMoisMajorees(annee, mois, client.ContratHebdomadaireMinutes);
+
+        // Le manque se mesure par mensualisation, pas par semaine.
+        var moisManque = BaseDuClient(client.Id).ManqueDuMois(annee, mois, client.ContratHebdomadaireMinutes);
 
         await RepondreAsync(contexte, 200, new TotalMoisApi
         {
