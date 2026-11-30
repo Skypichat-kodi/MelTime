@@ -520,6 +520,13 @@ public sealed class BaseClient
 
             foreach (var jour in semaine.Jours)
             {
+                // Un arret non pris en charge n'entre pas dans le total du mois,
+                // comme il n'entre pas dans celui de la semaine.
+                if (jour.MaladieNonPayee)
+                {
+                    continue;
+                }
+
                 if (jour.Date.Year == annee && jour.Date.Month == mois)
                 {
                     total += jour.DureeTravaillee ?? TimeSpan.Zero;
