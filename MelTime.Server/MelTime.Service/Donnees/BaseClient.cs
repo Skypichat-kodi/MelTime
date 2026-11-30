@@ -688,11 +688,9 @@ public sealed class BaseClient
              lundi <= dernier;
              lundi = lundi.AddDays(7))
         {
-            if (lundi.Month != mois || lundi.Year != annee)
-            {
-                continue;
-            }
-
+            // La semaine est chargee en entier : c'est elle qui porte le
+            // cumul horaire et decide du passage de 10 % a 25 %. Seules les
+            // journees du mois entrent ensuite dans le total.
             var (anneeIso, numero) = SemaineTravail.SemaineIsoDe(lundi);
             var semaine = Charger(anneeIso, numero);
 
@@ -702,7 +700,7 @@ public sealed class BaseClient
                 AppliquerModele(semaine, types.ModelePour(anneeIso, numero));
             }
 
-            total = total.Plus(semaine.Detail);
+            total = total.Plus(Majorations.Calculer(semaine, premier, dernier));
         }
 
         return total;

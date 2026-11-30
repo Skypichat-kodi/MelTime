@@ -814,7 +814,12 @@ public partial class FenetrePrincipale : Window
             TexteSupVingtCinqMois.Text = total.SupVingtCinq;
             TexteDimancheMois.Text = total.Dimanche;
             TexteManqueMois.Text = total.Manquantes;
-            AfficherDifference(TexteDiffMois, total.Supplementaires, total.Manquantes);
+            // La difference se lit avec les colonnes : ce sont les trois
+            // tranches majorees qui la composent, pas le depassement de 35 h.
+            AfficherDifference(
+                TexteDiffMois,
+                EnDuree(total.SupDix) + EnDuree(total.SupVingtCinq) + EnDuree(total.Dimanche),
+                EnDuree(total.Manquantes));
 
             _heuresMois = EnDuree(total.TotalTravaille);
             _majoreesMois = EnNombre(total.HeuresMajorees);
@@ -897,7 +902,10 @@ public partial class FenetrePrincipale : Window
             TexteConges.Text = $"Congés {solde.CongesPris}/{solde.CongesAcquis}";
             TexteMaladie.Text = $"Maladie {solde.JoursMaladie} j";
 
-            AfficherDifference(TexteDiffAn, solde.Supplementaires, solde.Manquantes);
+            AfficherDifference(
+                TexteDiffAn,
+                EnDuree(solde.SupDix) + EnDuree(solde.SupVingtCinq) + EnDuree(solde.Dimanche),
+                EnDuree(solde.Manquantes));
 
             _heuresAnnee = EnDuree(solde.TotalTravaille);
             _majoreesAnnee = EnNombre(solde.HeuresMajorees);
@@ -975,10 +983,8 @@ public partial class FenetrePrincipale : Window
 
         // Bilan de la semaine affichee : au-dela de 35 h, puis ce qui manque
         // par rapport au contrat de cette semaine.
-        var seuil = TimeSpan.FromHours(35);
         var contrat = TimeSpan.FromMinutes(modele.ContratHebdomadaireMinutes);
 
-        var sup = modele.TotalTravaille > seuil ? modele.TotalTravaille - seuil : TimeSpan.Zero;
         var manque = modele.TotalTravaille < contrat ? contrat - modele.TotalTravaille : TimeSpan.Zero;
 
         // Les trois tranches majorees, telles qu'elles sont payees.
@@ -988,9 +994,12 @@ public partial class FenetrePrincipale : Window
         TexteSupVingtCinqSemaine.Text = Durees.Formater(detail.DureeVingtCinq);
         TexteDimancheSemaine.Text = Durees.Formater(detail.DureeDimanche);
 
-        // La difference reste mesuree sur le seuil legal de 35 h.
         TexteManqueSemaine.Text = Durees.Formater(manque);
-        AfficherDifference(TexteDiffSemaine, sup, manque);
+
+        // La difference compare ce qui est majore a ce qui manque.
+        var majoreesSemaine = detail.DureeDix + detail.DureeVingtCinq + detail.DureeDimanche;
+
+        AfficherDifference(TexteDiffSemaine, majoreesSemaine, manque);
 
         _totalTravaille.Text = Durees.Formater(modele.TotalTravaille);
 

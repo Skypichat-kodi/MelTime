@@ -71,7 +71,18 @@ public static class Majorations
     /// Une journee non prise en charge est ignoree : ses heures ne sont pas
     /// payees, elles ne peuvent donc pas etre majorees.
     /// </summary>
-    public static DetailMajorations Calculer(SemaineTravail semaine)
+    public static DetailMajorations Calculer(SemaineTravail semaine) =>
+        Calculer(semaine, null, null);
+
+    /// <summary>
+    /// Variante restreinte a un intervalle de dates, pour un mois civil.
+    ///
+    /// Le cumul hebdomadaire reste calcule sur la semaine entiere : c'est lui
+    /// qui decide du passage de 10 % a 25 %. Seules les heures des journees
+    /// retenues entrent dans le total. Sans cela, une semaine a cheval sur
+    /// deux mois disparaitrait de l'un des deux, dimanche compris.
+    /// </summary>
+    public static DetailMajorations Calculer(SemaineTravail semaine, DateOnly? depuis, DateOnly? jusqua)
     {
         ArgumentNullException.ThrowIfNull(semaine);
 
@@ -98,11 +109,19 @@ public static class Majorations
                 continue;
             }
 
+            // La journee compte-t-elle dans la periode demandee ?
+            var retenue = (depuis is null || jour.Date >= depuis)
+                && (jusqua is null || jour.Date <= jusqua);
+
             // Le dimanche l'emporte : ses heures ne recoivent pas en plus la
             // majoration des heures supplementaires.
             if (index == IndexDimanche)
             {
-                dimanche += heures;
+                if (retenue)
+                {
+                    dimanche += heures;
+                }
+
                 cumul += heures;
                 continue;
             }
@@ -115,8 +134,11 @@ public static class Majorations
             var plafondFaible = Math.Max(0, SeuilSupplementaire - Math.Max(cumul, contrat));
             var faibles = Math.Min(reste, plafondFaible);
 
-            dix += faibles;
-            vingtCinq += reste - faibles;
+            if (retenue)
+            {
+                dix += faibles;
+                vingtCinq += reste - faibles;
+            }
 
             cumul += heures;
         }
