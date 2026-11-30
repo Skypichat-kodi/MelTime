@@ -43,11 +43,16 @@ public readonly record struct DetailMajorations(double Dix, double VingtCinq, do
 /// Majorations appliquees aux heures d'une semaine.
 ///
 /// Trois regles se combinent :
-///   - les heures accomplies au-dela du contrat sont des heures
+///   - les heures accomplies au-dela du seuil legal de 35 h sont des heures
 ///     supplementaires, majorees de 10 % jusqu'a 39 h, puis de 25 % ;
 ///   - les heures du dimanche sont majorees de 50 % ;
 ///   - une heure ne recoit qu'une majoration : celle du dimanche l'emporte,
 ///     elle n'est pas cumulee avec celle des heures supplementaires.
+///
+/// Le contrat hebdomadaire du client n'entre pas dans ce calcul : il sert a
+/// mesurer le manque, pas a fixer le seuil des majorations. Un contrat de
+/// 36 h 45 produit donc 1 h 45 d'heures supplementaires des la premiere
+/// heure au-dela de 35 h.
 /// </summary>
 public static class Majorations
 {
@@ -59,6 +64,9 @@ public static class Majorations
 
     /// <summary>Majoration des heures accomplies le dimanche.</summary>
     public const double TauxDimanche = 1.50;
+
+    /// <summary>Seuil legal : au-dela, les heures sont supplementaires.</summary>
+    public const double SeuilLegal = 35.0;
 
     /// <summary>Seuil au-dela duquel la majoration passe de 10 % a 25 %.</summary>
     public const double SeuilSupplementaire = 39.0;
@@ -86,8 +94,6 @@ public static class Majorations
     public static DetailMajorations Calculer(SemaineTravail semaine, DateOnly? depuis, DateOnly? jusqua)
     {
         ArgumentNullException.ThrowIfNull(semaine);
-
-        var contrat = semaine.ContratHebdomadaireMinutes / 60.0;
 
         var cumul = 0.0;
         var dix = 0.0;
@@ -127,12 +133,12 @@ public static class Majorations
                 continue;
             }
 
-            // Part des heures encore couvertes par le contrat.
-            var normales = Math.Min(heures, Math.Max(0, contrat - cumul));
+            // Part des heures encore couvertes par le seuil legal de 35 h.
+            var normales = Math.Min(heures, Math.Max(0, SeuilLegal - cumul));
             var reste = heures - normales;
 
-            // Au-dela du contrat, la majoration augmente apres 39 h.
-            var plafondFaible = Math.Max(0, SeuilSupplementaire - Math.Max(cumul, contrat));
+            // Au-dela de 35 h, la majoration augmente apres 39 h.
+            var plafondFaible = Math.Max(0, SeuilSupplementaire - Math.Max(cumul, SeuilLegal));
             var faibles = Math.Min(reste, plafondFaible);
 
             if (retenue)
