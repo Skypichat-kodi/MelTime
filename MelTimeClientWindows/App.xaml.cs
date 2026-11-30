@@ -35,6 +35,39 @@ public partial class App : Application
     }
 
     /// <summary>
+    /// Signale que le service ne repond pas et propose de reessayer.
+    /// Retourne vrai des qu'il repond, faux si l'utilisateur renonce.
+    ///
+    /// Sans cela, un service arrete renvoyait vers la fenetre de connexion :
+    /// on pouvait croire que le client refusait de demarrer.
+    /// </summary>
+    private static async Task<bool> AttendreServeurAsync(ClientApi api, string adresse)
+    {
+        while (true)
+        {
+            var reessayer = Dialogue.Confirmer(
+                null,
+                "Service injoignable",
+                "Le service MelTime ne repond pas a l'adresse " + adresse + "."
+                + Environment.NewLine + Environment.NewLine
+                + "Verifiez qu'il est demarre, puis choisissez Reessayer."
+                + Environment.NewLine
+                + "Annuler mene a la fenetre de connexion, ou l'adresse peut etre corrigee.",
+                "Reessayer");
+
+            if (!reessayer)
+            {
+                return false;
+            }
+
+            if (await api.EtatAsync())
+            {
+                return true;
+            }
+        }
+    }
+
+    /// <summary>
     /// Reprend la session si elle est valide, sinon demande les identifiants,
     /// puis ouvre la feuille de temps. Utilise au demarrage et apres deconnexion.
     /// </summary>
@@ -55,10 +88,18 @@ public partial class App : Application
                 // fenetre de connexion n'apparaisse, comme si rien ne se passait.
                 if (!await api.EtatAsync())
                 {
-                    api.Jeton = null;
-                    messageDemarrage = "Serveur hors ligne ou inaccessible.";
+                    // Le service est peut-etre simplement arrete : on propose de
+                    // reessayer plutot que de renvoyer vers la connexion. Le jeton
+                    // n'est pas efface : si le service redemarre, la session reste
+                    // valable.
+                    if (!await AttendreServeurAsync(api, session.AdresseServeur))
+                    {
+                        api.Jeton = null;
+                        messageDemarrage = "Serveur hors ligne ou inaccessible.";
+                    }
                 }
-                else
+
+                if (!string.IsNullOrEmpty(api.Jeton))
                 {
                     try
                     {
@@ -71,7 +112,7 @@ public partial class App : Application
                         session.EffacerJeton();
                     }
                 }
-            }
+                }
 
             if (profil is null)
             {
