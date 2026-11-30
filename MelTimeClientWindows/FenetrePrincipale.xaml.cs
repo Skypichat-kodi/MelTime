@@ -983,6 +983,14 @@ public partial class FenetrePrincipale : Window
 
         _totalTravaille.Text = Durees.Formater(modele.TotalTravaille);
 
+        // Diagnostic temporaire : compare ce que le serveur envoie a ce que
+        // le client recalcule, et compte les arrets non pris en charge.
+        var nonPayes = _semaine.Jours.Count(j => j.MaladieNonPayee);
+        var maladies = _semaine.Jours.Count(j => j.Maladie);
+
+        _totalTravaille.ToolTip = $"serveur {_semaine.TotalTravaille} · local {Durees.Formater(modele.TotalTravaille)}"
+            + $" · arrets {maladies} · non payes {nonPayes}";
+
         AfficherSalairesPeriodes();
 
         for (var jour = 0; jour < 7; jour++)
