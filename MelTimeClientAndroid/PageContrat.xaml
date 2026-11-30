@@ -77,7 +77,8 @@
                    TextColor="{StaticResource MelTexteSecondaire}" FontSize="13" />
 
             <Picker x:Name="ChoixCarence" Grid.Row="2" Grid.Column="1"
-                    HeightRequest="42"
+                    WidthRequest="210" HeightRequest="42"
+                    HorizontalOptions="Start"
                     SelectedIndexChanged="Carence_Changee"
                     BackgroundColor="{StaticResource MelSurface}"
                     TextColor="{StaticResource MelTexte}" />
