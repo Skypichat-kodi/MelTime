@@ -104,6 +104,34 @@ public sealed class SemaineTravail
     }
 
     /// <summary>
+    /// Heures de solidarite de la semaine : travaillees, mais non payees.
+    /// Elles sont donc retirees du calcul des salaires.
+    /// </summary>
+    public TimeSpan TotalSolidarite
+    {
+        get
+        {
+            var total = TimeSpan.Zero;
+
+            foreach (var jour in _jours)
+            {
+                if (jour.Solidarite && !jour.MaladieNonPayee)
+                {
+                    total += jour.DureeTravaillee ?? TimeSpan.Zero;
+                }
+            }
+
+            return total;
+        }
+    }
+
+    /// <summary>
+    /// Heures effectivement payees : le total travaille, moins les heures de
+    /// solidarite. C'est cette quantite qui produit le salaire.
+    /// </summary>
+    public TimeSpan TotalPaye => TotalTravaille - TotalSolidarite;
+
+    /// <summary>
     /// Heures effectuees au-dela du contrat hebdomadaire.
     /// Zero si le contrat n'est pas atteint.
     /// </summary>

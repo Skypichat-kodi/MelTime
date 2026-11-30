@@ -23,6 +23,7 @@ public partial class PageFeuilleTemps : ContentPage
     private static readonly Color CouleurFondWeekend = Color.FromArgb("#2A5238");
     private static readonly Color CouleurFondMaladie = Color.FromArgb("#4A2B2B");
     private static readonly Color CouleurFondConge = Color.FromArgb("#1B3A52");
+    private static readonly Color CouleurFondSolidarite = Color.FromArgb("#4A3A1B");
 
     /// <summary>Heures d'un arret non pris en charge : affichees, mais effacees.</summary>
     private static readonly Color CouleurHeuresNonPayees = Color.FromArgb("#6E6E6E");
@@ -434,6 +435,11 @@ public partial class PageFeuilleTemps : ContentPage
         {
             return CouleurFondConge;
         }
+        if (donnee?.Solidarite == true)
+        {
+            return CouleurFondSolidarite;
+        }
+
 
         if (donnee?.Ferie == true)
         {
@@ -510,6 +516,7 @@ public partial class PageFeuilleTemps : ContentPage
                 Ferie = jour.Ferie,
                 Maladie = jour.Maladie,
                 Conge = jour.Conge,
+                Solidarite = jour.Solidarite,
                 Arrivee = jour.Arrivee,
                 PauseDebut = jour.PauseDebut,
                 PauseFin = jour.PauseFin,

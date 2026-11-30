@@ -64,6 +64,7 @@ public partial class PageJournee : ContentPage
 
             CaseMaladie.IsChecked = jour.Maladie;
             CaseConge.IsChecked = jour.Conge;
+            CaseSolidarite.IsChecked = jour.Solidarite;
         }
         finally
         {
@@ -94,6 +95,7 @@ public partial class PageJournee : ContentPage
             {
                 CaseTravaillee.IsChecked = false;
                 CaseConge.IsChecked = false;
+                CaseSolidarite.IsChecked = false;
             }
 
             ZoneHoraires.IsEnabled = !e.Value && CaseTravaillee.IsChecked == true;
@@ -120,6 +122,7 @@ public partial class PageJournee : ContentPage
             {
                 CaseTravaillee.IsChecked = false;
                 CaseMaladie.IsChecked = false;
+                CaseSolidarite.IsChecked = false;
             }
 
             ZoneHoraires.IsEnabled = !e.Value && CaseTravaillee.IsChecked == true;
@@ -152,6 +155,34 @@ public partial class PageJournee : ContentPage
             ChampPauseFin.Time ??= new TimeSpan(13, 0, 0);
         }
     }
+    /// <summary>
+    /// Journee de solidarite : elle reste travaillee, seuls les horaires
+    /// cessent d'etre payes. Les deux marques d'absence sont donc retirees,
+    /// mais la journee n'est pas videe.
+    /// </summary>
+    private void CaseSolidarite_Changed(object? sender, CheckedChangedEventArgs e)
+    {
+        if (_synchronisation)
+        {
+            return;
+        }
+
+        _synchronisation = true;
+
+        try
+        {
+            if (e.Value)
+            {
+                CaseMaladie.IsChecked = false;
+                CaseConge.IsChecked = false;
+            }
+        }
+        finally
+        {
+            _synchronisation = false;
+        }
+    }
+
 
     private void CaseSansPause_Changed(object? sender, CheckedChangedEventArgs e)
     {
@@ -194,10 +225,13 @@ public partial class PageJournee : ContentPage
 
     private async void Valider_Clicked(object? sender, EventArgs e)
     {
+        // La solidarite se combine avec les horaires : elle est traitee a part.
+        _jour.Solidarite = CaseSolidarite.IsChecked == true;
         if (CaseMaladie.IsChecked == true || CaseConge.IsChecked == true)
         {
             // Le serveur remplira les horaires avec le modele : la journee
             // compte ainsi comme payee au volume prevu, sans creer de manque.
+            _jour.Solidarite = false;
             _jour.Maladie = CaseMaladie.IsChecked == true;
             _jour.Conge = CaseConge.IsChecked == true;
             _jour.Arrivee = null;

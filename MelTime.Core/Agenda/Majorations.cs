@@ -109,6 +109,14 @@ public static class Majorations
                 continue;
             }
 
+            // Une journee de solidarite est travaillee mais non payee : elle ne
+            // peut donc ni produire d'heures supplementaires, ni en faire
+            // basculer d'autres dans la tranche a 25 %.
+            if (jour.Solidarite)
+            {
+                continue;
+            }
+
             var heures = (jour.DureeTravaillee ?? TimeSpan.Zero).TotalHours;
 
             if (heures <= 0)
@@ -154,13 +162,14 @@ public static class Majorations
     }
 
     /// <summary>
-    /// Equivalent paye d'une semaine : le temps travaille, augmente des
-    /// majorations. Multiplie par le taux horaire, il donne le salaire.
+    /// Equivalent paye d'une semaine : les heures payees, augmentees des
+    /// majorations. Les heures de solidarite en sont exclues.
+    /// Multiplie par le taux horaire, il donne le salaire.
     /// </summary>
     public static double HeuresMajorees(SemaineTravail semaine)
     {
         ArgumentNullException.ThrowIfNull(semaine);
 
-        return semaine.TotalTravaille.TotalHours + Calculer(semaine).Supplement;
+        return semaine.TotalPaye.TotalHours + Calculer(semaine).Supplement;
     }
 }

@@ -228,7 +228,7 @@ public sealed class ServeurHttp
 
                 if (methode == "GET" && chemin == "/api/solde")
                 {
-                    var (supplementaires, manquantes, totalAn, conges, maladie, majorees) = BaseDuClient(client.Id).SoldeCumule(client.ContratHebdomadaireMinutes, client.DebutContrat);
+                    var (supplementaires, manquantes, totalAn, conges, maladie, majorees, paye) = BaseDuClient(client.Id).SoldeCumule(client.ContratHebdomadaireMinutes, client.DebutContrat);
 
                     await RepondreAsync(contexte, 200, new SoldeApi
                     {
@@ -236,7 +236,7 @@ public sealed class ServeurHttp
                         Supplementaires = Durees.Formater(supplementaires),
                         Manquantes = Durees.Formater(manquantes),
                         TotalTravaille = Durees.Formater(totalAn),
-                        HeuresMajorees = (totalAn.TotalHours + majorees.Supplement).ToString("0.00", CultureInfo.InvariantCulture),
+                        HeuresMajorees = (paye.TotalHours + majorees.Supplement).ToString("0.00", CultureInfo.InvariantCulture),
                         SupDix = Durees.Formater(majorees.DureeDix),
                         SupVingtCinq = Durees.Formater(majorees.DureeVingtCinq),
                         Dimanche = Durees.Formater(majorees.DureeDimanche),
@@ -691,6 +691,9 @@ public sealed class ServeurHttp
         var (moisSup, _) = BaseDuClient(client.Id).BilanDuMois(annee, mois, client.ContratHebdomadaireMinutes);
         var moisMajorees = BaseDuClient(client.Id).TotalDuMoisMajorees(annee, mois, client.ContratHebdomadaireMinutes);
 
+        // Les heures de solidarite sont travaillees mais non payees.
+        var moisPaye = BaseDuClient(client.Id).TotalDuMoisPaye(annee, mois);
+
         // Le manque se mesure par mensualisation, pas par semaine.
         var moisManque = BaseDuClient(client.Id).ManqueDuMois(annee, mois, client.ContratHebdomadaireMinutes);
 
@@ -701,7 +704,7 @@ public sealed class ServeurHttp
             TotalTravaille = Durees.Formater(total),
             Supplementaires = Durees.Formater(moisSup),
             Manquantes = Durees.Formater(moisManque),
-            HeuresMajorees = (total.TotalHours + moisMajorees.Supplement).ToString("0.00", CultureInfo.InvariantCulture),
+            HeuresMajorees = (moisPaye.TotalHours + moisMajorees.Supplement).ToString("0.00", CultureInfo.InvariantCulture),
             SupDix = Durees.Formater(moisMajorees.DureeDix),
             SupVingtCinq = Durees.Formater(moisMajorees.DureeVingtCinq),
             Dimanche = Durees.Formater(moisMajorees.DureeDimanche)

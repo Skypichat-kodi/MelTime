@@ -48,6 +48,17 @@ public sealed class JourneeTravail
     /// </summary>
     public bool Conge { get; set; }
 
+    /// <summary>
+    /// Journee de solidarite : elle est travaillee, mais les heures ne sont
+    /// pas payees.
+    ///
+    /// Ses heures comptent donc dans le total de la semaine et couvrent le
+    /// contrat, mais elles sont retirees du calcul des salaires, et elles ne
+    /// peuvent pas produire d'heures supplementaires : on ne majore pas un
+    /// temps qui n'est pas remunere.
+    /// </summary>
+    public bool Solidarite { get; set; }
+
     /// <summary>Vrai lorsque l'arrivee et le depart sont tous deux saisis.</summary>
     public bool EstComplete => Arrivee is not null && Depart is not null;
 

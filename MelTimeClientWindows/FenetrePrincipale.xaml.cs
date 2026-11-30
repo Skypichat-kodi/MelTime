@@ -74,12 +74,14 @@ public partial class FenetrePrincipale : Window
     /// <summary>Pastilles d'etat, une par jour et par type d'absence.</summary>
     private readonly Ellipse[] _pastillesMaladie = new Ellipse[7];
     private readonly Ellipse[] _pastillesConge = new Ellipse[7];
+    private readonly Ellipse[] _pastillesSolidarite = new Ellipse[7];
 
     private readonly bool[] _estMaladie = new bool[7];
     private readonly bool[] _estConge = new bool[7];
+    private readonly bool[] _estSolidarite = new bool[7];
 
     /// <summary>Couleurs des pastilles : ligne 0 = maladie, ligne 1 = conge.</summary>
-    private readonly Color[,] _couleursPastilles = new Color[2, 7];
+    private readonly Color[,] _couleursPastilles = new Color[3, 7];
     private readonly TextBlock[] _travaille = new TextBlock[7];
 
     private SemaineApi _semaine = new();
@@ -361,8 +363,9 @@ public partial class FenetrePrincipale : Window
 
             // Deux pastilles dans leur propre colonne : grises au repos,
             // colorees quand la journee est marquee. Un clic bascule l'etat.
-            _pastillesMaladie[jour] = CreerPastille("Arrêt maladie", Color.FromRgb(0xFF, 0x5B, 0x5B), index: jour, maladie: true);
-            _pastillesConge[jour] = CreerPastille("Congé payé", Color.FromRgb(0x00, 0x78, 0xD4), index: jour, maladie: false);
+            _pastillesMaladie[jour] = CreerPastille("Arrêt maladie", Color.FromRgb(0xFF, 0x5B, 0x5B), index: jour, type: 0);
+            _pastillesConge[jour] = CreerPastille("Congé payé", Color.FromRgb(0x00, 0x78, 0xD4), index: jour, type: 1);
+            _pastillesSolidarite[jour] = CreerPastille("Journée de solidarité", Color.FromRgb(0xFF, 0xA5, 0x00), index: jour, type: 2);
 
             var celluleMarques = new StackPanel
             {
@@ -373,6 +376,7 @@ public partial class FenetrePrincipale : Window
 
             celluleMarques.Children.Add(_pastillesMaladie[jour]);
             celluleMarques.Children.Add(_pastillesConge[jour]);
+            celluleMarques.Children.Add(_pastillesSolidarite[jour]);
 
             AjouterCellule(ligne, 1, celluleMarques, new Thickness(6, 4, 6, 4), fond, HorizontalAlignment.Center);
 
@@ -466,6 +470,7 @@ public partial class FenetrePrincipale : Window
 
         legende.Children.Add(PastilleLegende(Color.FromRgb(0xFF, 0x5B, 0x5B), "maladie"));
         legende.Children.Add(PastilleLegende(Color.FromRgb(0x00, 0x78, 0xD4), "congé"));
+        legende.Children.Add(PastilleLegende(Color.FromRgb(0xFF, 0xA5, 0x00), "solidarité"));
 
         // L'alignement doit etre transmis : AjouterCellule applique sinon
         // Stretch, qui annule le centrage demande sur le panneau.
@@ -708,6 +713,7 @@ public partial class FenetrePrincipale : Window
 
                 _estMaladie[jour] = maladie;
                 _estConge[jour] = conge;
+                  _estSolidarite[jour] = donnee?.Solidarite ?? false;
 
                 RafraichirPastilles(jour);
 
@@ -1053,6 +1059,7 @@ public partial class FenetrePrincipale : Window
             modele.Jours[jour].Conge = _estConge[jour];
 
             // La prise en charge vient du serveur : sans cette marque, le total
+              modele.Jours[jour].Solidarite = _estSolidarite[jour];
             // recalcule ici compterait des heures que le service exclut.
             modele.Jours[jour].MaladieNonPayee = jour < _semaine.Jours.Count
                 && _semaine.Jours[jour].MaladieNonPayee;
@@ -1074,7 +1081,7 @@ public partial class FenetrePrincipale : Window
     /// Cree une pastille cliquable. Grise au repos, coloree quand la journee
     /// porte la marque correspondante.
     /// </summary>
-    private Ellipse CreerPastille(string libelle, Color couleur, int index, bool maladie)
+    private Ellipse CreerPastille(string libelle, Color couleur, int index, int type)
     {
         var pastille = new Ellipse
         {
@@ -1093,20 +1100,25 @@ public partial class FenetrePrincipale : Window
             Cursor = System.Windows.Input.Cursors.Hand
         };
 
-        _couleursPastilles[maladie ? 0 : 1, index] = couleur;
+        _couleursPastilles[type, index] = couleur;
 
         pastille.MouseLeftButtonDown += (_, _) =>
         {
-            if (maladie)
+            switch (type)
             {
-                BasculerMaladie(index);
-            }
-            else
-            {
-                BasculerConge(index);
+                case 0:
+                    BasculerMaladie(index);
+                    break;
+
+                case 1:
+                    BasculerConge(index);
+                    break;
+
+                default:
+                    BasculerSolidarite(index);
+                    break;
             }
         };
-
         return pastille;
     }
 
@@ -1114,14 +1126,17 @@ public partial class FenetrePrincipale : Window
     private void RafraichirPastilles(int jour)
     {
         // Creuse quand la marque est absente, pleine quand elle est posee.
-        AppliquerMarque(_pastillesMaladie[jour], _couleursPastilles[0, jour], _estMaladie[jour]);
-        AppliquerMarque(_pastillesConge[jour], _couleursPastilles[1, jour], _estConge[jour]);
+          AppliquerMarque(_pastillesMaladie[jour], _couleursPastilles[0, jour], _estMaladie[jour]);
+          AppliquerMarque(_pastillesConge[jour], _couleursPastilles[1, jour], _estConge[jour]);
+          AppliquerMarque(_pastillesSolidarite[jour], _couleursPastilles[2, jour], _estSolidarite[jour]);
 
         // Le contour des quatre horaires rappelle la marque du jour, que les
         // champs soient remplis ou non.
         var marque = _estMaladie[jour]
             ? _couleursPastilles[0, jour]
-            : _estConge[jour] ? _couleursPastilles[1, jour] : Colors.Transparent;
+            : _estConge[jour]
+                ? _couleursPastilles[1, jour]
+                : _estSolidarite[jour] ? _couleursPastilles[2, jour] : Colors.Transparent;
 
         var pinceau = new SolidColorBrush(marque);
 
@@ -1155,6 +1170,7 @@ public partial class FenetrePrincipale : Window
         if (_estMaladie[jour])
         {
             _estConge[jour] = false;
+            _estSolidarite[jour] = false;
         }
 
         RafraichirPastilles(jour);
@@ -1176,10 +1192,38 @@ public partial class FenetrePrincipale : Window
         if (_estConge[jour])
         {
             _estMaladie[jour] = false;
+            _estSolidarite[jour] = false;
         }
 
         RafraichirPastilles(jour);
         ViderHoraires(jour);
+        AppliquerCouleurJour(jour);
+        MarquerModifie(true);
+    }
+
+    /// <summary>
+    /// Bascule la journee de solidarite.
+    ///
+    /// Contrairement a un arret ou a un conge, la journee est travaillee : les
+    /// horaires sont conserves. Seule la paie change, ces heures n'etant pas
+    /// remunerees.
+    /// </summary>
+    private void BasculerSolidarite(int jour)
+    {
+        if (_suspendu)
+        {
+            return;
+        }
+
+        _estSolidarite[jour] = !_estSolidarite[jour];
+
+        if (_estSolidarite[jour])
+        {
+            _estMaladie[jour] = false;
+            _estConge[jour] = false;
+        }
+
+        RafraichirPastilles(jour);
         AppliquerCouleurJour(jour);
         MarquerModifie(true);
     }

@@ -76,6 +76,7 @@ public sealed class SemaineApi
                 Ferie = JoursFeries.EstFerie(pays, jour.Date),
                 Maladie = jour.Maladie,
                 MaladieNonPayee = jour.MaladieNonPayee,
+                Solidarite = jour.Solidarite,
                 Conge = jour.Conge,
                 Arrivee = EnTexte(jour.Arrivee),
                 PauseDebut = EnTexte(jour.PauseDebut),
@@ -108,6 +109,7 @@ public sealed class SemaineApi
             cible.Depart = EnHeure(jour.Depart);
             cible.Maladie = jour.Maladie;
             cible.MaladieNonPayee = jour.MaladieNonPayee;
+            cible.Solidarite = jour.Solidarite;
             cible.Conge = jour.Conge;
         }
 
@@ -155,6 +157,12 @@ public sealed class JourApi
     public bool MaladieNonPayee { get; set; }
 
     /// <summary>Journee de conges payes : payee au volume prevu, sans manque.</summary>
+
+    /// <summary>
+    /// Journee de solidarite : travaillee, mais non payee. Ses heures comptent
+    /// dans le total de la semaine, sans entrer dans le salaire.
+    /// </summary>
+    public bool Solidarite { get; set; }
     public bool Conge { get; set; }
 
     public string? Arrivee { get; set; }

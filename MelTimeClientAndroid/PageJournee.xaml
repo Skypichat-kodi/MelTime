@@ -45,6 +45,14 @@
                       CheckedChanged="CaseConge_Changed" />
             <Label Text="Congé payé" VerticalOptions="Center"
                    TextColor="{StaticResource MelTexte}" />
+
+            <!-- Journee de solidarite : la journee est travaillee, mais les
+                 heures ne sont pas payees. Elle se combine donc avec les
+                 horaires, contrairement aux deux marques precedentes. -->
+            <CheckBox x:Name="CaseSolidarite" WidthRequest="34" Margin="16,0,0,0"
+                      CheckedChanged="CaseSolidarite_Changed" />
+            <Label Text="Solidarité" VerticalOptions="Center"
+                   TextColor="{StaticResource MelTexte}" />
         </HorizontalStackLayout>
 
         <!-- Quatre horaires sur deux rangees : la page s'affiche en paysage,
