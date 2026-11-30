@@ -98,6 +98,8 @@ public partial class FenetrePrincipale : Window
         _session = session;
         Profil = profil;
 
+        _contratFiche = profil.ContratHebdomadaireMinutes;
+
         TexteUtilisateur.Text = $"{profil.Prenom} {profil.Nom}";
 
         // Meme source que le serveur : la version inscrite dans l'assembly.
@@ -135,6 +137,12 @@ public partial class FenetrePrincipale : Window
     }
 
     public Client Profil { get; }
+
+    /// <summary>
+    /// Contrat de la fiche client, tenu a jour : le changer dans la barre le
+    /// reporte ici, sans quoi le taux horaire resterait celui du demarrage.
+    /// </summary>
+    private int _contratFiche;
 
     /// <summary>L'accueil n'est propose qu'une fois par session.</summary>
     private bool _accueilFait;
@@ -1223,6 +1231,11 @@ public partial class FenetrePrincipale : Window
             var debut = Profil.DebutContrat?.ToString(SemaineApi.FormatDate, CultureInfo.InvariantCulture);
 
             await _api.EnregistrerProfilAsync(debut, ContratMinutes);
+
+            _contratFiche = ContratMinutes;
+
+            CalculerPrixHeure();
+            AfficherSalairesPeriodes();
         }
         catch (Exception ex)
         {
@@ -1538,7 +1551,7 @@ public partial class FenetrePrincipale : Window
     /// </summary>
     private void CalculerPrixHeure()
     {
-        var heuresMensuelles = Profil.ContratHebdomadaireMinutes / 60.0 * 52.0 / 12.0;
+        var heuresMensuelles = _contratFiche / 60.0 * 52.0 / 12.0;
         var brut = LireMontant(ChampSalaireBrut.Text);
         var net = LireMontant(ChampSalaireNet.Text);
 
@@ -1573,7 +1586,7 @@ public partial class FenetrePrincipale : Window
     /// </summary>
     private void AfficherSalairesPeriodes()
     {
-        var heuresMensuelles = Profil.ContratHebdomadaireMinutes / 60.0 * 52.0 / 12.0;
+        var heuresMensuelles = _contratFiche / 60.0 * 52.0 / 12.0;
 
         var brut = heuresMensuelles > 0 ? LireMontant(ChampSalaireBrut.Text) : null;
         var net = heuresMensuelles > 0 ? LireMontant(ChampSalaireNet.Text) : null;
