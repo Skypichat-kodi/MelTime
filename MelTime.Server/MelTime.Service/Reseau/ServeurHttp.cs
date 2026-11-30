@@ -228,7 +228,7 @@ public sealed class ServeurHttp
 
                 if (methode == "GET" && chemin == "/api/solde")
                 {
-                    var (supplementaires, manquantes, totalAn, conges, maladie, majorees, paye) = BaseDuClient(client.Id).SoldeCumule(client.ContratHebdomadaireMinutes, client.DebutContrat);
+                    var (supplementaires, manquantes, totalAn, conges, maladie, majorees, paye, solidariteAn) = BaseDuClient(client.Id).SoldeCumule(client.ContratHebdomadaireMinutes, client.DebutContrat);
 
                     await RepondreAsync(contexte, 200, new SoldeApi
                     {
@@ -236,6 +236,7 @@ public sealed class ServeurHttp
                         Supplementaires = Durees.Formater(supplementaires),
                         Manquantes = Durees.Formater(manquantes),
                         TotalTravaille = Durees.Formater(totalAn),
+                        Solidarite = Durees.Formater(solidariteAn),
                         HeuresMajorees = (paye.TotalHours + majorees.Supplement).ToString("0.00", CultureInfo.InvariantCulture),
                         SupDix = Durees.Formater(majorees.DureeDix),
                         SupVingtCinq = Durees.Formater(majorees.DureeVingtCinq),
@@ -693,6 +694,7 @@ public sealed class ServeurHttp
 
         // Les heures de solidarite sont travaillees mais non payees.
         var moisPaye = BaseDuClient(client.Id).TotalDuMoisPaye(annee, mois);
+        var moisSolidarite = BaseDuClient(client.Id).TotalDuMoisSolidarite(annee, mois);
 
         // Le manque se mesure par mensualisation, pas par semaine.
         var moisManque = BaseDuClient(client.Id).ManqueDuMois(annee, mois, client.ContratHebdomadaireMinutes);
@@ -702,6 +704,7 @@ public sealed class ServeurHttp
             Annee = annee,
             Mois = mois,
             TotalTravaille = Durees.Formater(total),
+            Solidarite = Durees.Formater(moisSolidarite),
             Supplementaires = Durees.Formater(moisSup),
             Manquantes = Durees.Formater(moisManque),
             HeuresMajorees = (moisPaye.TotalHours + moisMajorees.Supplement).ToString("0.00", CultureInfo.InvariantCulture),

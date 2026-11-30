@@ -227,7 +227,7 @@ public partial class PageStats : ContentPage
 
         var manquantes = total < contrat ? contrat - total : TimeSpan.Zero;
 
-        Remplir(0, EnDuree(_semaine.SupDix), EnDuree(_semaine.SupVingtCinq), EnDuree(_semaine.Dimanche), manquantes, total, _semaine.HeuresMajorees);
+        Remplir(0, EnDuree(_semaine.SupDix), EnDuree(_semaine.SupVingtCinq), EnDuree(_semaine.Dimanche), manquantes, total, EnDuree(_semaine.Solidarite), _semaine.HeuresMajorees);
     }
 
     private async Task ChargerMoisAsync()
@@ -239,7 +239,7 @@ public partial class PageStats : ContentPage
 
             var mois = await _api.TotalMoisAsync(aujourdhui.Year, aujourdhui.Month);
 
-            Remplir(1, EnDuree(mois.SupDix), EnDuree(mois.SupVingtCinq), EnDuree(mois.Dimanche), EnDuree(mois.Manquantes), EnDuree(mois.TotalTravaille), EnNombre(mois.HeuresMajorees));
+            Remplir(1, EnDuree(mois.SupDix), EnDuree(mois.SupVingtCinq), EnDuree(mois.Dimanche), EnDuree(mois.Manquantes), EnDuree(mois.TotalTravaille), EnDuree(mois.Solidarite), EnNombre(mois.HeuresMajorees));
         }
         catch (Exception)
         {
@@ -254,7 +254,7 @@ public partial class PageStats : ContentPage
         {
             var solde = await _api.SoldeAsync();
 
-            Remplir(2, EnDuree(solde.SupDix), EnDuree(solde.SupVingtCinq), EnDuree(solde.Dimanche), EnDuree(solde.Manquantes), EnDuree(solde.TotalTravaille), EnNombre(solde.HeuresMajorees));
+            Remplir(2, EnDuree(solde.SupDix), EnDuree(solde.SupVingtCinq), EnDuree(solde.Dimanche), EnDuree(solde.Manquantes), EnDuree(solde.TotalTravaille), EnDuree(solde.Solidarite), EnNombre(solde.HeuresMajorees));
 
             AjouterAbsences(solde.CongesPris, solde.CongesAcquis, solde.JoursMaladie);
             AjouterSalaireMoyen(EnDuree(solde.TotalTravaille));
@@ -265,7 +265,7 @@ public partial class PageStats : ContentPage
         }
     }
 
-    private void Remplir(int index, TimeSpan supDix, TimeSpan supVingtCinq, TimeSpan dimanche, TimeSpan manquantes, TimeSpan travaille, double majorees)
+    private void Remplir(int index, TimeSpan supDix, TimeSpan supVingtCinq, TimeSpan dimanche, TimeSpan manquantes, TimeSpan travaille, TimeSpan solidarite, double majorees)
     {
         var (_, valeurs) = _lignes[index];
 
@@ -288,12 +288,22 @@ public partial class PageStats : ContentPage
 
         // Les salaires se calculent sur l'equivalent en heures majorees :
         // heures supplementaires a 10 % puis 25 %, dimanche a 50 %.
-        valeurs[5].Text = Durees.Formater(travaille);
+        valeurs[5].Text = AvecSolidarite(travaille, solidarite);
         valeurs[6].Text = Montant(_tauxBrut, majorees);
         valeurs[7].Text = Montant(_tauxNet, majorees);
     }
 
+    /// <summary>
+    /// Heures travaillees, suivies de la part de solidarite entre parentheses
+    /// lorsqu'il y en a : ces heures sont faites, mais ne sont pas payees.
+    /// </summary>
+    private static string AvecSolidarite(TimeSpan total, TimeSpan solidarite) =>
+        solidarite > TimeSpan.Zero
+            ? $"{Durees.Formater(total)} ({Durees.Formater(solidarite)})"
+            : Durees.Formater(total);
+
     /// <summary>Montant calcule sur un equivalent en heures majorees.</summary>
+
     private static string Montant(decimal? taux, double heures) =>
         taux is null || heures <= 0
             ? "—"

@@ -28,6 +28,9 @@ public sealed class SoldeApi
     /// <summary>Total des heures travaillees sur la periode, pour le calcul des salaires.</summary>
     public string TotalTravaille { get; set; } = "00:00";
 
+    /// <summary>Heures de solidarite sur la periode.</summary>
+    public string Solidarite { get; set; } = "00:00";
+
     /// <summary>
     /// Equivalent en heures non majorees sur la periode : les heures
     /// supplementaires comptent 1,10 ou 1,25, celles du dimanche 1,50.

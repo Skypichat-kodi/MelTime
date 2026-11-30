@@ -71,6 +71,12 @@ public partial class FenetrePrincipale : Window
     private double _majoreesMois;
     private double _majoreesAnnee;
 
+    // Heures de solidarite comprises dans chaque periode : elles sont
+    // travaillees, donc affichees, mais retirees des salaires.
+    private TimeSpan _solidariteSemaine;
+    private TimeSpan _solidariteMois;
+    private TimeSpan _solidariteAnnee;
+
     /// <summary>Pastilles d'etat, une par jour et par type d'absence.</summary>
     private readonly Ellipse[] _pastillesMaladie = new Ellipse[7];
     private readonly Ellipse[] _pastillesConge = new Ellipse[7];
@@ -829,6 +835,7 @@ public partial class FenetrePrincipale : Window
 
             _heuresMois = EnDuree(total.TotalTravaille);
             _majoreesMois = EnNombre(total.HeuresMajorees);
+            _solidariteMois = EnDuree(total.Solidarite);
             AfficherSalairesPeriodes();
         }
         catch (Exception)
@@ -915,6 +922,7 @@ public partial class FenetrePrincipale : Window
 
             _heuresAnnee = EnDuree(solde.TotalTravaille);
             _majoreesAnnee = EnNombre(solde.HeuresMajorees);
+            _solidariteAnnee = EnDuree(solde.Solidarite);
             AfficherSalairesPeriodes();
         }
         catch (Exception)
@@ -1011,6 +1019,7 @@ public partial class FenetrePrincipale : Window
 
         _heuresSemaine = modele.TotalTravaille;
         _majoreesSemaine = modele.HeuresMajorees;
+        _solidariteSemaine = modele.TotalSolidarite;
         AfficherSalairesPeriodes();
 
         for (var jour = 0; jour < 7; jour++)
@@ -1675,15 +1684,15 @@ public partial class FenetrePrincipale : Window
         var tauxBrut = brut is > 0 ? (decimal?)((double)brut.Value / heuresMensuelles) : null;
         var tauxNet = net is > 0 ? (decimal?)((double)net.Value / heuresMensuelles) : null;
 
-        TexteTravailleSemaine.Text = Durees.Formater(_heuresSemaine);
+        TexteTravailleSemaine.Text = AvecSolidarite(_heuresSemaine, _solidariteSemaine);
         TexteBrutSemaine.Text = Montant(tauxBrut, _majoreesSemaine);
         TexteNetSemaine.Text = Montant(tauxNet, _majoreesSemaine);
 
-        TexteTravailleMois.Text = Durees.Formater(_heuresMois);
+        TexteTravailleMois.Text = AvecSolidarite(_heuresMois, _solidariteMois);
         TexteBrutMois.Text = Montant(tauxBrut, _majoreesMois);
         TexteNetMois.Text = Montant(tauxNet, _majoreesMois);
 
-        TexteTravailleAn.Text = Durees.Formater(_heuresAnnee);
+        TexteTravailleAn.Text = AvecSolidarite(_heuresAnnee, _solidariteAnnee);
         TexteBrutAn.Text = Montant(tauxBrut, _majoreesAnnee);
         TexteNetAn.Text = Montant(tauxNet, _majoreesAnnee);
 
@@ -1699,6 +1708,16 @@ public partial class FenetrePrincipale : Window
             ? "— net"
             : $"{net.Value:N2} € net";
     }
+
+
+    /// <summary>
+    /// Heures travaillees, suivies de la part de solidarite entre parentheses
+    /// lorsqu'il y en a : ces heures sont faites, mais ne sont pas payees.
+    /// </summary>
+    private static string AvecSolidarite(TimeSpan total, TimeSpan solidarite) =>
+        solidarite > TimeSpan.Zero
+            ? $"{Durees.Formater(total)} ({Durees.Formater(solidarite)})"
+            : Durees.Formater(total);
 
     private static string Montant(decimal? taux, TimeSpan heures) =>
         taux is null || heures <= TimeSpan.Zero

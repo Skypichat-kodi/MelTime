@@ -14,6 +14,9 @@ public sealed class TotalMoisApi
     /// <summary>Total mis en forme, par exemple « 151:30 ».</summary>
     public string TotalTravaille { get; set; } = "00:00";
 
+    /// <summary>Heures de solidarite comprises dans le total du mois.</summary>
+    public string Solidarite { get; set; } = "00:00";
+
     /// <summary>Heures faites au-dela de 35 h pendant le mois.</summary>
     public string Supplementaires { get; set; } = "00:00";
 

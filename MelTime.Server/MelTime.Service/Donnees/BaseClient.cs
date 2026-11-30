@@ -561,7 +561,7 @@ public sealed class BaseClient
     /// Les semaines jamais saisies comptent avec le modele d'horaires, et
     /// avec le contrat de la fiche client, comme pour le total du mois.
     /// </summary>
-    public (TimeSpan Supplementaires, TimeSpan Manquantes, TimeSpan Total, int Conges, int Maladie, DetailMajorations Majorees, TimeSpan Paye) SoldeCumule(int contratParDefautMinutes, DateOnly? debutContrat = null, int nombreDeSemaines = 52)
+    public (TimeSpan Supplementaires, TimeSpan Manquantes, TimeSpan Total, int Conges, int Maladie, DetailMajorations Majorees, TimeSpan Paye, TimeSpan Solidarite) SoldeCumule(int contratParDefautMinutes, DateOnly? debutContrat = null, int nombreDeSemaines = 52)
     {
         var (anneeCourante, numeroCourant) = SemaineTravail.SemaineIsoDe(DateOnly.FromDateTime(DateTime.Today));
 
@@ -574,6 +574,7 @@ public sealed class BaseClient
         var conges = 0;
         var maladie = 0;
         var paye = TimeSpan.Zero;
+        var solidarite = TimeSpan.Zero;
         var majorees = DetailMajorations.Aucune;
 
         for (var decalage = nombreDeSemaines - 1; decalage >= 0; decalage--)
@@ -611,12 +612,13 @@ public sealed class BaseClient
 
             total += semaine.TotalTravaille;
             paye += semaine.TotalPaye;
+            solidarite += semaine.TotalSolidarite;
             majorees = majorees.Plus(semaine.Detail);
             conges += semaine.Jours.Count(j => j.Conge);
             maladie += semaine.Jours.Count(j => j.Maladie);
         }
 
-        return (supplementaires, manquantes, total, conges, maladie, majorees, paye);
+        return (supplementaires, manquantes, total, conges, maladie, majorees, paye, solidarite);
     }
 
     /// <summary>
