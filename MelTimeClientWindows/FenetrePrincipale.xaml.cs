@@ -991,6 +991,11 @@ public partial class FenetrePrincipale : Window
             + $" · loc {Durees.Formater(modele.TotalTravaille)}"
             + $" · arr {maladies} · np {nonPayes}";
 
+        // Le titre n'est pas visible (fenetre sans cadre) : on repete le
+        // diagnostic dans la barre du bas.
+        TexteDiagnostic.Text = $"srv {_semaine.TotalTravaille} · loc {Durees.Formater(modele.TotalTravaille)}"
+            + $" · arr {maladies} · np {nonPayes}";
+
         AfficherSalairesPeriodes();
 
         for (var jour = 0; jour < 7; jour++)
