@@ -983,19 +983,6 @@ public partial class FenetrePrincipale : Window
 
         _totalTravaille.Text = Durees.Formater(modele.TotalTravaille);
 
-        // Diagnostic temporaire, visible dans la barre de titre.
-        var nonPayes = _semaine.Jours.Count(j => j.MaladieNonPayee);
-        var maladies = _semaine.Jours.Count(j => j.Maladie);
-
-        Title = $"MelTime — {Profil.Identifiant} | srv {_semaine.TotalTravaille}"
-            + $" · loc {Durees.Formater(modele.TotalTravaille)}"
-            + $" · arr {maladies} · np {nonPayes}";
-
-        // Le titre n'est pas visible (fenetre sans cadre) : on repete le
-        // diagnostic dans la barre du bas.
-        TexteDiagnostic.Text = $"srv {_semaine.TotalTravaille} · loc {Durees.Formater(modele.TotalTravaille)}"
-            + $" · arr {maladies} · np {nonPayes}";
-
         AfficherSalairesPeriodes();
 
         for (var jour = 0; jour < 7; jour++)

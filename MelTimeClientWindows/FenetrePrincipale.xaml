@@ -148,9 +148,6 @@
                        ToolTip="Premier jour du contrat : les semaines antérieures ne comptent pas dans le solde"
                        Foreground="{StaticResource TexteSecondaire}" />
 
-            <TextBlock x:Name="TexteStatut" Grid.Column="6" VerticalAlignment="Center"
-                       HorizontalAlignment="Right" Foreground="{StaticResource TexteSecondaire}" />
-
             <!-- Jours de carence des arrets maladie -->
             <StackPanel Grid.Column="7" Orientation="Horizontal" VerticalAlignment="Center"
                         Margin="24,0,0,0">
@@ -503,16 +500,17 @@
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
 
-            <!-- Version, discrete dans le coin inferieur gauche. -->
-            <TextBlock x:Name="TexteVersion" Grid.Column="0"
-                       VerticalAlignment="Center" FontSize="11"
-                       Foreground="{StaticResource TexteSecondaire}"
-                       ToolTip="Version issue de Git" />
+            <!-- Version et information de mise a jour, a gauche de la barre -->
+            <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
+                <TextBlock x:Name="TexteVersion"
+                           VerticalAlignment="Center" FontSize="11"
+                           Foreground="{StaticResource TexteSecondaire}"
+                           ToolTip="Version issue de Git" />
 
-            <!-- Diagnostic temporaire -->
-            <TextBlock x:Name="TexteDiagnostic" Grid.Column="0"
-                       VerticalAlignment="Bottom" FontSize="11" FontWeight="Bold"
-                       Foreground="{StaticResource Erreur}" />
+                <TextBlock x:Name="TexteStatut" Margin="16,0,0,0"
+                           VerticalAlignment="Center" FontSize="11"
+                           Foreground="{StaticResource TexteSecondaire}" />
+            </StackPanel>
 
             <Button x:Name="BoutonHorairesDefaut" Grid.Column="1" Content="Calendriers par défaut"
                     Style="{StaticResource BoutonSecondaire}" Width="210" Height="38" Margin="0,0,10,0"
