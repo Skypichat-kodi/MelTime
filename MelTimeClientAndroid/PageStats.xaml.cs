@@ -67,7 +67,7 @@ public partial class PageStats : ContentPage
         AjouterEntete(0, 4, "BRUT");
         AjouterEntete(0, 5, "NET");
 
-        AjouterLibelle(1, "Semaine");
+        AjouterLibelle(1, "Semaine en cours");
         AjouterLibelle(2, "Mois en cours");
         AjouterLibelle(3, "Année · 52 sem.");
 
@@ -159,7 +159,7 @@ public partial class PageStats : ContentPage
     {
         await ChargerTauxAsync();
 
-        ChargerSemaine();
+        await ChargerSemaineAsync();
 
         await ChargerMoisAsync();
         await ChargerAnneeAsync();
@@ -196,15 +196,30 @@ public partial class PageStats : ContentPage
         }
     }
 
-    private void ChargerSemaine()
+    /// <summary>
+    /// Remplit la ligne « Semaine » avec la semaine civile en cours, et non
+    /// celle qui est consultee : c'est la reference du quotidien.
+    /// </summary>
+    private async Task ChargerSemaineAsync()
     {
-        var total = EnDuree(_semaine.TotalTravaille);
-        var contrat = TimeSpan.FromMinutes(_semaine.ContratHebdomadaireMinutes);
+        try
+        {
+            var (annee, numero) = SemaineTravail.SemaineIsoDe(DateOnly.FromDateTime(DateTime.Today));
 
-        var supplementaires = total > SeuilLegal ? total - SeuilLegal : TimeSpan.Zero;
-        var manquantes = total < contrat ? contrat - total : TimeSpan.Zero;
+            var semaine = await _api.ChargerSemaineAsync(annee, numero);
 
-        Remplir(0, supplementaires, manquantes, total);
+            var total = EnDuree(semaine.TotalTravaille);
+            var contrat = TimeSpan.FromMinutes(semaine.ContratHebdomadaireMinutes);
+
+            var supplementaires = total > SeuilLegal ? total - SeuilLegal : TimeSpan.Zero;
+            var manquantes = total < contrat ? contrat - total : TimeSpan.Zero;
+
+            Remplir(0, supplementaires, manquantes, total);
+        }
+        catch (Exception)
+        {
+            // Information annexe : son echec ne bloque pas le tableau.
+        }
     }
 
     private async Task ChargerMoisAsync()
