@@ -174,7 +174,8 @@ public sealed class BaseClient
     /// <summary>
     /// Indices des journees d'arret dont les heures ne sont pas prises en
     /// charge : aucune si la prise en charge est totale, toutes si elle est
-    /// nulle, et celles du premier arret de l'annee si elle est annuelle.
+    /// nulle, et toutes celles des arrets suivant le premier de l'annee si
+    /// elle est annuelle.
     /// </summary>
     private HashSet<int> JoursNonPrisEnCharge(SemaineTravail semaine)
     {
@@ -188,19 +189,39 @@ public sealed class BaseClient
             return resultat;
         }
 
-        foreach (var (index, jour) in semaine.Jours.Select((jour, index) => (index, jour)))
+        // Regroupement en series de jours consecutifs : la decision se prend
+        // pour l'arret entier, et non jour par jour.
+        var serie = new List<int>();
+
+        for (var index = 0; index <= semaine.Jours.Count; index++)
         {
-            if (!jour.Maladie)
+            var maladie = index < semaine.Jours.Count && semaine.Jours[index].Maladie;
+
+            if (maladie)
+            {
+                serie.Add(index);
+                continue;
+            }
+
+            if (serie.Count == 0)
             {
                 continue;
             }
 
             // Jamais : aucun arret n'est pris en charge.
             // Une fois par an : seul le premier arret de l'annee l'est.
-            if (carence == CarenceMaladie.Jamais || !EstPremierArretDeLAnnee(semaine, index))
+            var prisEnCharge = carence == CarenceMaladie.UneFoisParAn
+                && EstPremierArretDeLAnnee(semaine, serie[0]);
+
+            if (!prisEnCharge)
             {
-                resultat.Add(index);
+                foreach (var jour in serie)
+                {
+                    resultat.Add(jour);
+                }
             }
+
+            serie = new List<int>();
         }
 
         return resultat;
