@@ -1224,6 +1224,7 @@ public partial class FenetrePrincipale : Window
         }
 
         RafraichirPastilles(jour);
+        MettreAJourTotaux();
         AppliquerCouleurJour(jour);
         MarquerModifie(true);
     }
@@ -1629,7 +1630,8 @@ public partial class FenetrePrincipale : Window
     /// </summary>
     private void CalculerPrixHeure()
     {
-        var heuresMensuelles = _contratFiche / 60.0 * 52.0 / 12.0;
+        // Reference legale de 151,67 h, independante du contrat du client.
+        var heuresMensuelles = Mensualisation.Heures;
         var brut = LireMontant(ChampSalaireBrut.Text);
         var net = LireMontant(ChampSalaireNet.Text);
 
@@ -1664,7 +1666,8 @@ public partial class FenetrePrincipale : Window
     /// </summary>
     private void AfficherSalairesPeriodes()
     {
-        var heuresMensuelles = _contratFiche / 60.0 * 52.0 / 12.0;
+        // Reference legale de 151,67 h, independante du contrat du client.
+        var heuresMensuelles = Mensualisation.Heures;
 
         var brut = heuresMensuelles > 0 ? LireMontant(ChampSalaireBrut.Text) : null;
         var net = heuresMensuelles > 0 ? LireMontant(ChampSalaireNet.Text) : null;

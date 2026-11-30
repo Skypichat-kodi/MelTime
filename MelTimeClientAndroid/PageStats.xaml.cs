@@ -187,7 +187,8 @@ public partial class PageStats : ContentPage
         {
             var reglages = await _api.ReglagesAsync();
 
-            var heuresMensuelles = _semaine.ContratHebdomadaireMinutes / 60.0 * 52.0 / 12.0;
+            // Reference legale de 151,67 h, independante du contrat du client.
+            var heuresMensuelles = Mensualisation.Heures;
 
             if (heuresMensuelles <= 0)
             {
