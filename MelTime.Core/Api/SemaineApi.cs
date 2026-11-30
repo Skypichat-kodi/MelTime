@@ -55,6 +55,7 @@ public sealed class SemaineApi
                 Date = jour.Date.ToString(FormatDate, CultureInfo.InvariantCulture),
                 Ferie = JoursFeries.EstFerie(pays, jour.Date),
                 Maladie = jour.Maladie,
+                MaladieNonPayee = jour.MaladieNonPayee,
                 Conge = jour.Conge,
                 Arrivee = EnTexte(jour.Arrivee),
                 PauseDebut = EnTexte(jour.PauseDebut),
@@ -86,6 +87,7 @@ public sealed class SemaineApi
             cible.PauseFin = EnHeure(jour.PauseFin);
             cible.Depart = EnHeure(jour.Depart);
             cible.Maladie = jour.Maladie;
+            cible.MaladieNonPayee = jour.MaladieNonPayee;
             cible.Conge = jour.Conge;
         }
 
