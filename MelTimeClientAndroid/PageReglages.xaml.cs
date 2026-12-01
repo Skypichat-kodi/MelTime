@@ -1,5 +1,6 @@
 using System.Globalization;
 using MelTime.Core.Api;
+using MelTime.Core.Agenda;
 using MelTime.Core.Modeles;
 
 namespace MelTimeClientAndroid;
@@ -66,11 +67,12 @@ public partial class PageReglages : ContentPage
 
     /// <summary>
     /// Prix de l'heure = salaire mensuel divise par les heures mensualisees
-    /// du contrat (contrat hebdomadaire x 52 / 12), comme sur un bulletin.
+    /// legales, soit 151,67 h (35 x 52 / 12). Le contrat du client est
+    /// informatif : il n'entre pas dans ce calcul.
     /// </summary>
     private void CalculerPrix()
     {
-        var heuresMensuelles = _profil.ContratHebdomadaireMinutes / 60.0 * 52.0 / 12.0;
+        var heuresMensuelles = Mensualisation.Heures;
         var brut = LireMontant(ChampBrut.Text);
         var net = LireMontant(ChampNet.Text);
 

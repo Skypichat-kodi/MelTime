@@ -190,7 +190,8 @@ public partial class PageStats : ContentPage
 
     /// <summary>
     /// Le taux horaire se deduit du salaire mensuel et des heures
-    /// mensualisees du contrat : contrat hebdomadaire x 52 / 12.
+    /// mensualisees legales, soit 151,67 h (35 x 52 / 12). Le contrat est
+    /// informatif : il n entre pas dans ce calcul.
     /// </summary>
     private async Task ChargerTauxAsync()
     {

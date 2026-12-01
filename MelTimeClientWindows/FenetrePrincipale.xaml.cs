@@ -1646,8 +1646,9 @@ public partial class FenetrePrincipale : Window
 
     /// <summary>
     /// Prix de l'heure = salaire mensuel divise par les heures mensualisees
-    /// du contrat (contrat hebdomadaire x 52 / 12). Ce prix reste stable
-    /// d'un mois a l'autre, comme sur un bulletin de paie.
+    /// legales, soit 151,67 h (35 x 52 / 12). Le contrat du client est
+    /// informatif : il n entre pas dans ce calcul. Ce prix reste stable
+    /// d un mois a l autre, comme sur un bulletin de paie.
     /// </summary>
     private void CalculerPrixHeure()
     {
