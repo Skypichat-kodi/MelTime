@@ -580,7 +580,7 @@ public partial class PageFeuilleTemps : ContentPage
     /// de partage : l'utilisateur y choisit d'enregistrer le fichier, de
     /// l'envoyer ou de l'imprimer.
     /// </summary>
-    private async void BoutonImprimer_Clicked(object? sender, EventArgs e)
+    private async void BoutonImprimer_Tapped(object? sender, TappedEventArgs e)
     {
         try
         {
