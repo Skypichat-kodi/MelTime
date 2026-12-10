@@ -47,13 +47,13 @@ if exist "%PUB%" rmdir /s /q "%PUB%"
 echo.
 
 call :Publier "MelTime.Server\MelTime.Service\MelTime.Service.csproj" "Service" "%DEST_SERVICE%"
-if errorlevel 1 goto :Echec
+if not "%errorlevel%"=="0" goto :Echec
 
 call :Publier "MelTime.Server\MelTime.Tray\MelTime.Tray.csproj" "Tray" "%DEST_PROGRAM%"
-if errorlevel 1 goto :Echec
+if not "%errorlevel%"=="0" goto :Echec
 
 call :Publier "MelTime.Server\MelTime.UI\MelTime.UI.csproj" "UI" "%DEST_PROGRAM%"
-if errorlevel 1 goto :Echec
+if not "%errorlevel%"=="0" goto :Echec
 
 echo %JAUNE%  [INFO]%RAZ% Compilation de l'installeur...
 echo.
@@ -71,7 +71,7 @@ REM plusieurs installeurs cote a cote et semer le doute sur celui a livrer.
 if exist "%INSTALLERS%\MelTimeServeur-*.exe" del /q "%INSTALLERS%\MelTimeServeur-*.exe"
 
 "%ISCC%" /Q "%ROOT%inno\Serveur.iss"
-if errorlevel 1 (
+if not "%errorlevel%"=="0" (
     echo   %ROUGE%[ERREUR]%RAZ% Compilation de l'installeur impossible.
     goto :Echec
 )
@@ -111,7 +111,7 @@ set "NOM=%~2"
 set "CIBLE=%~3"
 echo   [....] %NOM%
 dotnet publish "%ROOT%%PROJET%" -c Release -r win-x64 --self-contained false -p:PlatformTarget=x64 -o "%CIBLE%" --nologo -v quiet
-if errorlevel 1 (
+if not "%errorlevel%"=="0" (
     echo   %ROUGE%[ERREUR]%RAZ% publication de %NOM% impossible
     exit /b 1
 )

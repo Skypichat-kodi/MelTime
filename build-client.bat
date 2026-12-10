@@ -44,7 +44,7 @@ if exist "%PUB%" rmdir /s /q "%PUB%"
 echo.
 
 call :Publier "MelTimeClientWindows\MelTimeClientWindows.csproj" "Client Windows" "%DEST%"
-if errorlevel 1 goto :Echec
+if not "%errorlevel%"=="0" goto :Echec
 
 echo %JAUNE%  [INFO]%RAZ% Compilation de l'installeur...
 echo.
@@ -61,7 +61,7 @@ REM On retire les versions precedentes du meme produit.
 if exist "%INSTALLERS%\MelTimeClient-*.exe" del /q "%INSTALLERS%\MelTimeClient-*.exe"
 
 "%ISCC%" /Q "%ROOT%inno\ClientWindows.iss"
-if errorlevel 1 (
+if not "%errorlevel%"=="0" (
     echo   %ROUGE%[ERREUR]%RAZ% Compilation de l'installeur impossible.
     goto :Echec
 )
@@ -101,7 +101,7 @@ set "NOM=%~2"
 set "CIBLE=%~3"
 echo   [....] %NOM%
 dotnet publish "%ROOT%%PROJET%" -c Release -r win-x64 --self-contained false -p:PlatformTarget=x64 -o "%CIBLE%" --nologo -v quiet
-if errorlevel 1 (
+if not "%errorlevel%"=="0" (
     echo   %ROUGE%[ERREUR]%RAZ% publication de %NOM% impossible
     exit /b 1
 )

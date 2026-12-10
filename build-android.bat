@@ -74,7 +74,7 @@ echo %JAUNE%  [INFO]%RAZ% Compilation en cours...
 echo.
 
 dotnet publish "%PROJET%" -c Release -f net10.0-android --nologo -v minimal -p:AndroidPackageFormats=apk
-if errorlevel 1 (
+if not "%errorlevel%"=="0" (
     echo   %ROUGE%[ERREUR]%RAZ% La compilation a echoue.
     goto :Echec
 )
