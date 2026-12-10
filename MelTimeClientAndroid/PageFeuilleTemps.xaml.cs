@@ -1,5 +1,7 @@
+using MelTime.Core;
 using MelTime.Core.Agenda;
 using MelTime.Core.Api;
+using MelTime.Core.Impression;
 using MelTime.Core.Modeles;
 
 namespace MelTimeClientAndroid;
@@ -571,6 +573,62 @@ public partial class PageFeuilleTemps : ContentPage
     private async void BoutonStats_Clicked(object? sender, EventArgs e)
     {
         await Navigation.PushModalAsync(new PageStats(_api, _semaine));
+    }
+
+    /// <summary>
+    /// Exporte la semaine affichee en PDF, en paysage, puis ouvre la fenetre
+    /// de partage : l'utilisateur y choisit d'enregistrer le fichier, de
+    /// l'envoyer ou de l'imprimer.
+    /// </summary>
+    private async void BoutonImprimer_Clicked(object? sender, EventArgs e)
+    {
+        try
+        {
+            var brut = (decimal?)null;
+            var net = (decimal?)null;
+
+            try
+            {
+                var reglages = await _api.ReglagesAsync();
+                var heures = Mensualisation.Heures;
+
+                if (reglages.SalaireBrut is > 0)
+                {
+                    brut = (decimal)_semaine.HeuresMajorees * reglages.SalaireBrut.Value / (decimal)heures;
+                }
+
+                if (reglages.SalaireNet is > 0)
+                {
+                    net = (decimal)_semaine.HeuresMajorees * reglages.SalaireNet.Value / (decimal)heures;
+                }
+            }
+            catch (Exception)
+            {
+                // Sans tarifs enregistres, le PDF reste utile : il n'affiche
+                // simplement pas les montants.
+            }
+
+            var nom = $"{Profil.Prenom} {Profil.Nom}".Trim();
+            var version = VersionApplication.Lire();
+
+            var octets = FeuilleSemainePdf.Generer(_semaine, nom, brut, net, version);
+
+            var chemin = Path.Combine(
+                FileSystem.CacheDirectory,
+                $"MelTime-S{_semaine.Numero:00}-{_semaine.AnneeIso}.pdf");
+
+            File.WriteAllBytes(chemin, octets);
+
+            await Share.Default.RequestAsync(new ShareFileRequest
+            {
+                Title = $"Feuille de la semaine {_semaine.Numero}",
+                File = new ShareFile(chemin)
+            });
+        }
+        catch (Exception ex)
+        {
+            await DisplayAlertAsync("Export impossible", ex.Message, "D'accord");
+        }
     }
 
     /// <summary>

@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.IO;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Documents;
@@ -9,6 +10,7 @@ using MelTime.Core;
 using MelTime.Core.Agenda;
 using MelTime.Core.Api;
 using MelTime.Core.Modeles;
+using MelTime.Core.Impression;
 
 namespace MelTime.ClientWindows;
 
@@ -77,6 +79,10 @@ public partial class FenetrePrincipale : Window
     private TimeSpan _solidariteSemaine;
     private TimeSpan _solidariteMois;
     private TimeSpan _solidariteAnnee;
+
+    // Montants de la semaine affichee, pour l'export PDF.
+    private decimal? _brutSemaine;
+    private decimal? _netSemaine;
 
     /// <summary>Couleur de la solidarite, partagee avec la pastille de la colonne DIF.</summary>
     private static readonly Color CouleurSolidarite = Color.FromRgb(0xFF, 0xA5, 0x00);
@@ -1407,6 +1413,51 @@ public partial class FenetrePrincipale : Window
         await ChargerSemaineAsync(anneeIso, numero);
     }
 
+    /// <summary>
+    /// Exporte la semaine affichee en PDF, en paysage.
+    ///
+    /// Le document est construit a partir du modele en cours, et non des
+    /// donnees enregistrees : ce qui est imprime correspond a ce qui est a
+    /// l'ecran, y compris une saisie non encore enregistree.
+    /// </summary>
+    private void BoutonImprimer_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            var modele = ConstruireModele();
+            var semaine = SemaineApi.Depuis(modele, Profil.Pays);
+
+            var nom = $"{Profil.Prenom} {Profil.Nom}".Trim();
+            var version = VersionApplication.Lire(typeof(FenetrePrincipale).Assembly);
+
+            var octets = FeuilleSemainePdf.Generer(semaine, nom, _brutSemaine, _netSemaine, version);
+
+            var dialogue = new Microsoft.Win32.SaveFileDialog
+            {
+                Title = "Enregistrer la feuille de temps",
+                Filter = "Document PDF (*.pdf)|*.pdf",
+                DefaultExt = ".pdf",
+                FileName = $"MelTime-S{semaine.Numero:00}-{semaine.AnneeIso}.pdf"
+            };
+
+            if (dialogue.ShowDialog(this) != true)
+            {
+                return;
+            }
+
+            File.WriteAllBytes(dialogue.FileName, octets);
+
+            Dialogue.Informer(
+                this,
+                "Feuille générée",
+                "Le PDF a été enregistré :" + Environment.NewLine + dialogue.FileName);
+        }
+        catch (Exception ex)
+        {
+            Dialogue.Informer(this, "Export impossible", ex.Message);
+        }
+    }
+
     private async void BoutonHorairesDefaut_Click(object sender, RoutedEventArgs e)
     {
         // Les horaires sont propres au client connecte : le modele enregistre
@@ -1700,6 +1751,10 @@ public partial class FenetrePrincipale : Window
         AfficherTravaille(TexteTravailleSemaine, _heuresSemaine, _solidariteSemaine);
         TexteBrutSemaine.Text = Montant(tauxBrut, _majoreesSemaine);
         TexteNetSemaine.Text = Montant(tauxNet, _majoreesSemaine);
+
+        // Montants de la semaine, conserves pour l'export PDF.
+        _brutSemaine = tauxBrut is > 0 ? (decimal)_majoreesSemaine * tauxBrut.Value : null;
+        _netSemaine = tauxNet is > 0 ? (decimal)_majoreesSemaine * tauxNet.Value : null;
 
         AfficherTravaille(TexteTravailleMois, _heuresMois, _solidariteMois);
         TexteBrutMois.Text = Montant(tauxBrut, _majoreesMois);

@@ -72,7 +72,7 @@
         </Border>
 
         <!-- Acces aux pages de reglage, et sortie -->
-        <Grid Grid.Row="2" ColumnDefinitions="*,*,*,*,Auto" ColumnSpacing="8">
+        <Grid Grid.Row="2" ColumnDefinitions="*,*,*,*,Auto,Auto" ColumnSpacing="8">
             <Button x:Name="BoutonContrat" Grid.Column="0" Text="Mon contrat"
                     HeightRequest="44" FontSize="13"
                     BackgroundColor="{StaticResource MelBleuNuit}" TextColor="{StaticResource MelTexte}"
@@ -93,7 +93,21 @@
                     BackgroundColor="{StaticResource MelBleuNuit}" TextColor="{StaticResource MelTexte}"
                     Clicked="BoutonStats_Clicked" />
 
-            <Button x:Name="BoutonDeconnexion" Grid.Column="4" Text="Quitter"
+            <!-- Imprimante en vectoriel : un emoji ignorerait la couleur.
+                 Le bouton exporte la semaine affichee en PDF. -->
+            <Button x:Name="BoutonImprimer" Grid.Column="4"
+                    HeightRequest="44" WidthRequest="52" Padding="0"
+                    BackgroundColor="{StaticResource MelBleuNuit}"
+                    Clicked="BoutonImprimer_Clicked"
+                    ToolTip="Imprimer la semaine affichée en PDF">
+                <Path Data="M19 8H5c-1.66 0-3 1.34-3 3v6h4v4h12v-4h4v-6c0-1.66-1.34-3-3-3zm-3 11H8v-5h8v5zm3-7c-.55 0-1-.45-1-1s.45-1 1-1 1 .45 1 1-.45 1-1 1zm-1-9H6v4h12V3z"
+                      Fill="{StaticResource MelTexte}"
+                      Aspect="Uniform"
+                      HeightRequest="20" WidthRequest="20"
+                      HorizontalOptions="Center" VerticalOptions="Center" />
+            </Button>
+
+            <Button x:Name="BoutonDeconnexion" Grid.Column="5" Text="Quitter"
                     HeightRequest="44" Padding="16,0"
                     BackgroundColor="{StaticResource MelErreur}" TextColor="White"
                     Clicked="BoutonDeconnexion_Clicked" />
