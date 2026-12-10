@@ -70,6 +70,27 @@ if not exist "%PROJET%" (
     goto :Echec
 )
 
+REM Une mise a jour de Visual Studio installe le SDK .NET suivant et peut
+REM retirer celui que ce projet epingle : mieux vaut le dire clairement que
+REM laisser echouer la compilation sur un message obscur.
+set "SDKVERSION="
+for /F "delims=" %%V in ('dotnet --version 2^>nul') do set "SDKVERSION=%%V"
+
+if not defined SDKVERSION (
+    echo   %ROUGE%[ERREUR]%RAZ% Aucun SDK .NET detecte.
+    echo   Installez-le :  winget install Microsoft.DotNet.SDK.10
+    goto :Echec
+)
+
+echo %SDKVERSION% | findstr /b "10." >nul
+if errorlevel 1 (
+    echo   %ROUGE%[ERREUR]%RAZ% SDK .NET 10 introuvable - version detectee : %SDKVERSION%
+    echo   Ce projet Android exige le SDK 10, epingle par global.json.
+    echo   Une mise a jour de Visual Studio remplace parfois ce SDK.
+    echo   Pour le retablir :  winget install Microsoft.DotNet.SDK.10
+    goto :Echec
+)
+
 echo %JAUNE%  [INFO]%RAZ% Compilation en cours...
 echo.
 
