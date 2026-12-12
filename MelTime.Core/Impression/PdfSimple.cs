@@ -184,6 +184,8 @@ public sealed class PdfSimple
         Ecrire(
             "3 0 obj\n<< /Type /Page /Parent 2 0 R "
             + $"/MediaBox [0 0 {Nombre(Largeur)} {Nombre(Hauteur)}] "
+            + $"/CropBox [0 0 {Nombre(Largeur)} {Nombre(Hauteur)}] "
+            + "/Rotate 0 "
             + "/Resources << /Font << /F1 5 0 R /F2 6 0 R >> >> "
             + "/Contents 4 0 R >>\nendobj\n");
 
