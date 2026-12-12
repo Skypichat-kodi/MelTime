@@ -3,6 +3,46 @@ using System.Text;
 
 namespace MelTime.Core.Impression;
 
+/// <summary>Couleur d'un element du document, en niveaux rouge, vert, bleu.</summary>
+public readonly record struct Couleur(byte R, byte G, byte B)
+{
+    /// <summary>Texte courant : presque noir, moins dur que le noir pur.</summary>
+    public static readonly Couleur Texte = new(32, 32, 32);
+
+    /// <summary>Texte secondaire : legendes, mentions discretes.</summary>
+    public static readonly Couleur TexteSecondaire = new(90, 100, 110);
+
+    /// <summary>Bleu profond de l'habillage MelTime.</summary>
+    public static readonly Couleur BleuNuit = new(11, 79, 122);
+
+    /// <summary>Bleu d'accent, celui des liens et des valeurs actives.</summary>
+    public static readonly Couleur BleuAccent = new(0, 120, 212);
+
+    /// <summary>Fond bleute tres clair, pour les en-tetes de colonnes.</summary>
+    public static readonly Couleur BleuClair = new(232, 241, 251);
+
+    /// <summary>Bleu pale des lignes alternees.</summary>
+    public static readonly Couleur LigneAlternee = new(247, 250, 253);
+
+    /// <summary>Filet de separation.</summary>
+    public static readonly Couleur Filet = new(200, 210, 220);
+
+    /// <summary>Rouge des arrets de travail.</summary>
+    public static readonly Couleur Rouge = new(198, 40, 40);
+
+    /// <summary>Ambre de la solidarite, assombri pour rester lisible sur papier.</summary>
+    public static readonly Couleur Ambre = new(178, 106, 0);
+
+    /// <summary>Violet des jours feries.</summary>
+    public static readonly Couleur Violet = new(106, 27, 154);
+
+    /// <summary>Gris des valeurs absentes.</summary>
+    public static readonly Couleur Gris = new(150, 160, 172);
+
+    /// <summary>Fond des encadres de totaux.</summary>
+    public static readonly Couleur FondTotaux = new(244, 247, 250);
+}
+
 /// <summary>
 /// Ecriture directe d'un PDF, sans dependance externe.
 ///
@@ -25,27 +65,44 @@ public sealed class PdfSimple
 
     private readonly StringBuilder _contenu = new();
 
-    /// <summary>Dessine un rectangle, rempli ou seulement contourne.</summary>
-    public void Rectangle(double x, double y, double largeur, double hauteur, double gris, double epaisseur = 0)
+    /// <summary>Dessine un rectangle plein.</summary>
+    public void Rectangle(double x, double y, double largeur, double hauteur, Couleur couleur)
     {
         var bas = Hauteur - y - hauteur;
 
-        _contenu.Append(Nombre(gris)).Append(" g ")
-                .Append(Nombre(x)).Append(' ').Append(Nombre(bas)).Append(' ')
-                .Append(Nombre(largeur)).Append(' ').Append(Nombre(hauteur)).Append(" re ");
+        _contenu.AppendLine(
+            $"{Rvb(couleur)} rg {Nombre(x)} {Nombre(bas)} "
+            + $"{Nombre(largeur)} {Nombre(hauteur)} re f");
+    }
 
-        _contenu.AppendLine(epaisseur > 0 ? $"{Nombre(epaisseur)} w S" : "f");
-        _contenu.AppendLine("0 g");
+    /// <summary>Trace le contour d'un rectangle.</summary>
+    public void Cadre(double x, double y, double largeur, double hauteur, double epaisseur, Couleur couleur)
+    {
+        var bas = Hauteur - y - hauteur;
+
+        _contenu.AppendLine(
+            $"{Rvb(couleur)} RG {Nombre(epaisseur)} w {Nombre(x)} {Nombre(bas)} "
+            + $"{Nombre(largeur)} {Nombre(hauteur)} re S");
     }
 
     /// <summary>Trace un trait horizontal.</summary>
-    public void Trait(double x, double y, double largeur, double epaisseur = 0.5, double gris = 0)
+    public void Trait(double x, double y, double largeur, double epaisseur, Couleur couleur)
     {
         var bas = Hauteur - y;
 
         _contenu.AppendLine(
-            $"{Nombre(gris)} G {Nombre(epaisseur)} w {Nombre(x)} {Nombre(bas)} m "
-            + $"{Nombre(x + largeur)} {Nombre(bas)} l S 0 G");
+            $"{Rvb(couleur)} RG {Nombre(epaisseur)} w {Nombre(x)} {Nombre(bas)} m "
+            + $"{Nombre(x + largeur)} {Nombre(bas)} l S");
+    }
+
+    /// <summary>Trace un trait vertical.</summary>
+    public void TraitVertical(double x, double y, double hauteur, double epaisseur, Couleur couleur)
+    {
+        var haut = Hauteur - y;
+
+        _contenu.AppendLine(
+            $"{Rvb(couleur)} RG {Nombre(epaisseur)} w {Nombre(x)} {Nombre(haut)} m "
+            + $"{Nombre(x)} {Nombre(haut - hauteur)} l S");
     }
 
     /// <summary>
@@ -59,7 +116,7 @@ public sealed class PdfSimple
         double taille = 10,
         bool gras = false,
         int alignement = 0,
-        double gris = 0)
+        Couleur? couleur = null)
     {
         if (string.IsNullOrEmpty(texte))
         {
@@ -79,8 +136,8 @@ public sealed class PdfSimple
         var bas = Hauteur - y - taille;
 
         _contenu.AppendLine(
-            $"BT {Nombre(gris)} g {police} {Nombre(taille)} Tf "
-            + $"{Nombre(origine)} {Nombre(bas)} Td ({Echapper(texte)}) Tj ET 0 g");
+            $"BT {Rvb(couleur ?? Couleur.Texte)} rg {police} {Nombre(taille)} Tf "
+            + $"{Nombre(origine)} {Nombre(bas)} Td ({Echapper(texte)}) Tj ET");
     }
 
     /// <summary>Largeur approximative d'un texte, suffisante pour aligner.</summary>
@@ -159,6 +216,12 @@ public sealed class PdfSimple
     private static string Nombre(double valeur) =>
         valeur.ToString("0.###", CultureInfo.InvariantCulture);
 
+    /// <summary>Triplet de composantes, echelle 0 a 1, comme l'attend le PDF.</summary>
+    private static string Rvb(Couleur couleur) =>
+        string.Create(
+            CultureInfo.InvariantCulture,
+            $"{couleur.R / 255.0:0.###} {couleur.G / 255.0:0.###} {couleur.B / 255.0:0.###}");
+
     /// <summary>
     /// Met un texte entre parentheses pour le PDF, en echangeant les quelques
     /// caracteres qui y sont reserves.
@@ -188,10 +251,6 @@ public sealed class PdfSimple
                 // codage, faute de quoi ils s'afficheraient de travers.
                 case '€':
                     resultat.Append('\u0080');
-                    break;
-
-                case '‚':
-                    resultat.Append('\u0082');
                     break;
 
                 case 'œ':
