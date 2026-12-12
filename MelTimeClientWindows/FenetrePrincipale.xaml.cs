@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Globalization;
 using System.IO;
 using System.Windows;
@@ -1414,7 +1415,9 @@ public partial class FenetrePrincipale : Window
     }
 
     /// <summary>
-    /// Exporte la semaine affichee en PDF, en paysage.
+    /// Exporte la semaine affichee en PDF, en paysage, puis l'ouvre dans le
+    /// lecteur par defaut. L'enregistrement se fait ensuite depuis ce
+    /// lecteur, ou depuis le navigateur qui l'affiche.
     ///
     /// Le document est construit a partir du modele en cours, et non des
     /// donnees enregistrees : ce qui est imprime correspond a ce qui est a
@@ -1432,29 +1435,41 @@ public partial class FenetrePrincipale : Window
 
             var octets = FeuilleSemainePdf.Generer(semaine, nom, _brutSemaine, _netSemaine, version);
 
-            var dialogue = new Microsoft.Win32.SaveFileDialog
-            {
-                Title = "Enregistrer la feuille de temps",
-                Filter = "Document PDF (*.pdf)|*.pdf",
-                DefaultExt = ".pdf",
-                FileName = $"MelTime-S{semaine.Numero:00}-{semaine.AnneeIso}.pdf"
-            };
+            var chemin = EcrireFeuille(octets, semaine);
 
-            if (dialogue.ShowDialog(this) != true)
-            {
-                return;
-            }
-
-            File.WriteAllBytes(dialogue.FileName, octets);
-
-            Dialogue.Informer(
-                this,
-                "Feuille générée",
-                "Le PDF a été enregistré :" + Environment.NewLine + dialogue.FileName);
+            Process.Start(new ProcessStartInfo(chemin) { UseShellExecute = true });
         }
         catch (Exception ex)
         {
             Dialogue.Informer(this, "Export impossible", ex.Message);
+        }
+    }
+
+    /// <summary>
+    /// Ecrit le PDF dans le dossier temporaire et retourne son chemin.
+    ///
+    /// Si le fichier est deja ouvert dans un lecteur qui le verrouille,
+    /// l'ecriture echoue : on produit alors une copie horodatee, plutot que
+    /// d'obliger l'utilisateur a fermer sa fenetre.
+    /// </summary>
+    private static string EcrireFeuille(byte[] octets, SemaineApi semaine)
+    {
+        var dossier = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "MelTime");
+        Directory.CreateDirectory(dossier);
+
+        var nom = $"MelTime-S{semaine.Numero:00}-{semaine.AnneeIso}";
+        var chemin = System.IO.Path.Combine(dossier, nom + ".pdf");
+
+        try
+        {
+            File.WriteAllBytes(chemin, octets);
+            return chemin;
+        }
+        catch (IOException)
+        {
+            var copie = System.IO.Path.Combine(dossier, $"{nom}-{DateTime.Now:HHmmss}.pdf");
+            File.WriteAllBytes(copie, octets);
+            return copie;
         }
     }
 
