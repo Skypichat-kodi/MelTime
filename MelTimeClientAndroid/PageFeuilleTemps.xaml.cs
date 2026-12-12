@@ -576,9 +576,13 @@ public partial class PageFeuilleTemps : ContentPage
     }
 
     /// <summary>
-    /// Exporte la semaine affichee en PDF, en paysage, puis ouvre la fenetre
-    /// de partage : l'utilisateur y choisit d'enregistrer le fichier, de
-    /// l'envoyer ou de l'imprimer.
+    /// Exporte la semaine affichee en PDF, en paysage, puis l'envoie a
+    /// l'impression.
+    ///
+    /// La boite de dialogue d'Android est ouverte avec un papier A4 paysage
+    /// impose : passer par le partage laissait le service choisir le portrait
+    /// et reduire la feuille. L'option « Enregistrer en PDF » du systeme
+    /// reste proposee, avec le meme format.
     /// </summary>
     private async void BoutonImprimer_Tapped(object? sender, TappedEventArgs e)
     {
@@ -612,6 +616,15 @@ public partial class PageFeuilleTemps : ContentPage
             var version = VersionApplication.Lire();
 
             var octets = FeuilleSemainePdf.Generer(_semaine, nom, brut, net, version);
+
+            var titre = $"MelTime semaine {_semaine.Numero}";
+
+            // L'impression directe impose le paysage ; le partage ne sert que
+            // de repli si le service d'impression est indisponible.
+            if (ImprimanteFeuille.Imprimer(octets, titre))
+            {
+                return;
+            }
 
             var chemin = Path.Combine(
                 FileSystem.CacheDirectory,
