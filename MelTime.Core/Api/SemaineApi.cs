@@ -95,7 +95,9 @@ public sealed class SemaineApi
                 PauseDebut = EnTexte(jour.PauseDebut),
                 PauseFin = EnTexte(jour.PauseFin),
                 Depart = EnTexte(jour.Depart),
-                Travaille = Durees.Formater(jour.DureeTravaillee)
+                // Un ferie chome n'a pas d'horaires : sa duree affichee vient du
+                // calendrier, et le client la colore en rouge.
+                Travaille = Durees.Formater(jour.DureeTravaillee ?? (jour.FeriePaye ? jour.DureeFerie : null))
             });
         }
 

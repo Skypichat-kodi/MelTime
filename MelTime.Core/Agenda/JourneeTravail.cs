@@ -68,6 +68,16 @@ public sealed class JourneeTravail
     /// </summary>
     public bool FeriePaye { get; set; }
 
+    /// <summary>
+    /// Volume horaire du ferie chome, repris du calendrier.
+    ///
+    /// Les champs d'horaires restent vides : la journee n'est pas travaillee.
+    /// Ce volume sert a la payer et a l'afficher en rouge dans la colonne des
+    /// durees. Des que des horaires sont saisis, ce sont eux qui font foi :
+    /// la journee redevient une journee de travail ordinaire.
+    /// </summary>
+    public TimeSpan DureeFerie { get; set; }
+
     /// <summary>Vrai lorsque l'arrivee et le depart sont tous deux saisis.</summary>
     public bool EstComplete => Arrivee is not null && Depart is not null;
 

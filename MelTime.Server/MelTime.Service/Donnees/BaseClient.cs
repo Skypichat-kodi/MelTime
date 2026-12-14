@@ -393,11 +393,15 @@ public sealed class BaseClient
     }
 
     /// <summary>
-    /// Complete les journees feriees chomees avec les horaires du modele.
+    /// Marque les journees feriees chomees et retient le volume horaire prevu.
+    ///
+    /// Les champs d'horaires restent vides : la journee n'est pas travaillee,
+    /// seul son montant est du. Le volume vient du modele, qui sert a la fois
+    /// au paiement et a l'affichage en rouge de la duree.
     ///
     /// Une journee feriee effectivement travaillee garde ses horaires, et les
     /// majorations s'y appliquent normalement. Seules les journees vides sont
-    /// completees, et jamais celles qui portent un arret, un conge ou une
+    /// concernees, et jamais celles qui portent un arret, un conge ou une
     /// journee de solidarite.
     /// </summary>
     private static void AppliquerFeries(SemaineTravail semaine, IReadOnlyList<HorairesJour>? modele)
@@ -429,14 +433,31 @@ public sealed class BaseClient
                 continue;
             }
 
-            jour.Arrivee = defaut.Arrivee;
-            jour.PauseDebut = defaut.PauseDebut;
-            jour.PauseFin = defaut.PauseFin;
-            jour.Depart = defaut.Depart;
-
-            // Paye, mais pas travaille : la marque sert aux totaux.
+            // Paye, mais pas travaille : la marque sert aux totaux, et la duree
+            // retenue a l'affichage. Les horaires ne sont pas recopies, sinon
+            // vider un ferie ne tiendrait jamais.
             jour.FeriePaye = true;
+            jour.DureeFerie = DureeDuModele(defaut);
         }
+    }
+
+    /// <summary>Duree travaillee que representent des horaires types.</summary>
+    private static TimeSpan DureeDuModele(HorairesJour defaut)
+    {
+        if (defaut.Arrivee is not TimeOnly arrivee || defaut.Depart is not TimeOnly depart)
+        {
+            return TimeSpan.Zero;
+        }
+
+        var pause = TimeSpan.Zero;
+
+        if (defaut.PauseDebut is TimeOnly debut && defaut.PauseFin is TimeOnly fin && fin > debut)
+        {
+            pause = fin - debut;
+        }
+
+        var duree = depart - arrivee - pause;
+        return duree < TimeSpan.Zero ? TimeSpan.Zero : duree;
     }
 
     /// <summary>
@@ -733,7 +754,7 @@ public sealed class BaseClient
 
                 if (jour.Date.Year == annee && jour.Date.Month == mois)
                 {
-                    total += jour.DureeTravaillee ?? TimeSpan.Zero;
+                    total += jour.DureeTravaillee ?? jour.DureeFerie;
                 }
             }
         }

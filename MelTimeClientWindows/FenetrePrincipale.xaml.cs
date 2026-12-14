@@ -1050,7 +1050,13 @@ public partial class FenetrePrincipale : Window
             // absence, pour qu'on ne les confonde pas avec du travail reel.
             var ferie = jour < _semaine.Jours.Count && _semaine.Jours[jour].Ferie;
 
-            _travaille[jour].Text = chronologique ? Durees.Formater(cellule.DureeTravaillee) : "⚠";
+            // Champs vides : la duree affichee vient de la journee, non du modele,
+            // pour que le ferie chome porte bien ses heures.
+            var duree = cellule.DureeTravaillee ?? (ferie ? cellule.DureeFerie : null);
+
+            _travaille[jour].Text = chronologique
+                ? Durees.Formater(duree)
+                : duree is null ? "⚠" : Durees.Formater(duree);
             _travaille[jour].Foreground = chronologique && !ferie
                 ? Palette("Accent")
                 : Palette("Erreur");
@@ -1092,12 +1098,22 @@ public partial class FenetrePrincipale : Window
             modele.Jours[jour].Depart = _departs[jour].Heure;
             modele.Jours[jour].Maladie = _estMaladie[jour];
             modele.Jours[jour].Conge = _estConge[jour];
+            modele.Jours[jour].Solidarite = _estSolidarite[jour];
 
             // La prise en charge vient du serveur : sans cette marque, le total
-              modele.Jours[jour].Solidarite = _estSolidarite[jour];
             // recalcule ici compterait des heures que le service exclut.
             modele.Jours[jour].MaladieNonPayee = jour < _semaine.Jours.Count
                 && _semaine.Jours[jour].MaladieNonPayee;
+
+            // Un ferie chome garde ses champs vides : seule la duree payee est
+            // reprise, pour les totaux et l'affichage en rouge.
+            modele.Jours[jour].FeriePaye = jour < _semaine.Jours.Count
+                && _semaine.Jours[jour].Ferie;
+            modele.Jours[jour].DureeFerie = jour < _semaine.Jours.Count
+                && _semaine.Jours[jour].Ferie
+                && modele.Jours[jour].DureeTravaillee is null
+                    ? EnDuree(_semaine.Jours[jour].Travaille)
+                    : TimeSpan.Zero;
         }
 
         return modele;

@@ -119,7 +119,7 @@ public sealed class SemaineTravail
             {
                 if (jour.FeriePaye && !jour.MaladieNonPayee)
                 {
-                    total += jour.DureeTravaillee ?? TimeSpan.Zero;
+                    total += jour.DureeTravaillee ?? jour.DureeFerie;
                 }
             }
 
