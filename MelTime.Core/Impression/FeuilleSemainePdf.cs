@@ -39,6 +39,21 @@ public static class FeuilleSemainePdf
     /// <summary>Fond des lignes paires, a peine teinte.</summary>
     private static readonly Couleur LignePaire = new(247, 248, 250);
 
+    /// <summary>Samedi et dimanche : vert clair, sans masquer les marques.</summary>
+    private static readonly Couleur WeekEnd = new(232, 245, 233);
+
+    /// <summary>Arret de travail : rose pale.</summary>
+    private static readonly Couleur FondArret = new(253, 235, 235);
+
+    /// <summary>Conge paye : bleu pale.</summary>
+    private static readonly Couleur FondConge = new(232, 241, 251);
+
+    /// <summary>Journee de solidarite : ambre pale.</summary>
+    private static readonly Couleur FondSolidarite = new(253, 246, 234);
+
+    /// <summary>Jour ferie : violet pale.</summary>
+    private static readonly Couleur FondFerie = new(243, 236, 250);
+
     /// <summary>Filet des cellules : assez soutenu pour rester net a l'impression.</summary>
     private static readonly Couleur FiletCellule = new(169, 183, 196);
 
@@ -129,10 +144,13 @@ public static class FeuilleSemainePdf
         {
             var jour = semaine.Jours.FirstOrDefault(j => j.Index == index);
 
-            // Lignes paires a peine teintees : l'oeil suit sans effort.
-            if (index % 2 == 1)
+            // Le fond suit la nature de la journee : une marque l'emporte sur le
+            // week-end, qui l'emporte sur l'alternance des lignes.
+            var fond = FondDeLigne(index, jour);
+
+            if (fond is not null)
             {
-                pdf.Rectangle(Marge, y, largeurTable, HauteurLigne, LignePaire);
+                pdf.Rectangle(Marge, y, largeurTable, HauteurLigne, fond.Value);
             }
 
             x = Marge;
@@ -256,6 +274,37 @@ public static class FeuilleSemainePdf
 
         pdf.Trait(Marge, PdfSimple.Hauteur - 40, PdfSimple.Largeur - 2 * Marge, 0.4, Couleur.Filet);
         pdf.Texte(Marge, PdfSimple.Hauteur - 32, mention, 8, couleur: Couleur.TexteSecondaire);
+    }
+
+    /// <summary>
+    /// Fond d'une ligne du tableau.
+    ///
+    /// Les marques passent avant le week-end : un samedi en conge reste bleu,
+    /// un dimanche ferie reste violet. Null laisse la ligne blanche.
+    /// </summary>
+    private static Couleur? FondDeLigne(int index, JourApi? jour)
+    {
+        var observation = Observation(jour);
+
+        if (observation.Length > 0)
+        {
+            return observation switch
+            {
+                "Arrêt non payé" or "Arrêt maladie" => FondArret,
+                "Congé payé" => FondConge,
+                "Solidarité" => FondSolidarite,
+                "Férié" => FondFerie,
+                _ => null
+            };
+        }
+
+        // Samedi et dimanche : vert clair.
+        if (index is 5 or 6)
+        {
+            return WeekEnd;
+        }
+
+        return index % 2 == 1 ? LignePaire : null;
     }
 
     /// <summary>Couleur d'une cellule, selon la colonne et l'etat de la journee.</summary>
