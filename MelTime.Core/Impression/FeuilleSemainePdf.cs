@@ -217,7 +217,8 @@ public static class FeuilleSemainePdf
         var largeur = PdfSimple.Largeur - 2 * Marge;
 
         pdf.Rectangle(Marge, y, largeur, 84, Couleur.FondTotaux);
-        pdf.Cadre(Marge, y, largeur, 84, 0.6, Couleur.Filet);
+        // Contour franc : l'encadre des totaux ferme la page, il doit se voir.
+        pdf.Cadre(Marge, y, largeur, 84, 1.6, FiletCellule);
 
         var travaille = EnDuree(semaine.TotalTravaille);
         var solidarite = EnDuree(semaine.Solidarite);
