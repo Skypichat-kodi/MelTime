@@ -433,6 +433,9 @@ public sealed class BaseClient
             jour.PauseDebut = defaut.PauseDebut;
             jour.PauseFin = defaut.PauseFin;
             jour.Depart = defaut.Depart;
+
+            // Paye, mais pas travaille : la marque sert aux totaux.
+            jour.FeriePaye = true;
         }
     }
 
@@ -580,13 +583,15 @@ public sealed class BaseClient
             {
                 semaine = SemaineTravail.Creer(anneeIso, numero);
                 AppliquerModele(semaine, types.ModelePour(anneeIso, numero));
+                AppliquerFeries(semaine, types.ModelePour(anneeIso, numero));
             }
 
             foreach (var jour in semaine.Jours)
             {
-                // Un arret non pris en charge n'entre pas dans le total du mois,
-                // comme il n'entre pas dans celui de la semaine.
-                if (jour.MaladieNonPayee)
+                // Un arret non pris en charge, comme un jour ferie chome,
+                // n'entre pas dans le total du mois : ce n'est pas du temps
+                // de travail effectif.
+                if (jour.MaladieNonPayee || jour.FeriePaye)
                 {
                     continue;
                 }
@@ -614,7 +619,7 @@ public sealed class BaseClient
     /// Les semaines jamais saisies comptent avec le modele d'horaires, et
     /// avec le contrat de la fiche client, comme pour le total du mois.
     /// </summary>
-    public (TimeSpan Supplementaires, TimeSpan Manquantes, TimeSpan Total, int Conges, int Maladie, DetailMajorations Majorees, TimeSpan Paye, TimeSpan Solidarite) SoldeCumule(int contratParDefautMinutes, DateOnly? debutContrat = null, int nombreDeSemaines = 52)
+    public (TimeSpan Supplementaires, TimeSpan Manquantes, TimeSpan Total, int Conges, int Maladie, DetailMajorations Majorees, TimeSpan Paye, TimeSpan Solidarite, TimeSpan Ferie) SoldeCumule(int contratParDefautMinutes, DateOnly? debutContrat = null, int nombreDeSemaines = 52)
     {
         var (anneeCourante, numeroCourant) = SemaineTravail.SemaineIsoDe(DateOnly.FromDateTime(DateTime.Today));
 
@@ -628,6 +633,7 @@ public sealed class BaseClient
         var maladie = 0;
         var paye = TimeSpan.Zero;
         var solidarite = TimeSpan.Zero;
+        var ferie = TimeSpan.Zero;
         var majorees = DetailMajorations.Aucune;
 
         for (var decalage = nombreDeSemaines - 1; decalage >= 0; decalage--)
@@ -659,6 +665,7 @@ public sealed class BaseClient
                 semaine = SemaineTravail.Creer(anneeIso, numero);
                 semaine.ContratHebdomadaireMinutes = contratParDefautMinutes;
                 AppliquerModele(semaine, types.ModelePour(anneeIso, numero));
+                AppliquerFeries(semaine, types.ModelePour(anneeIso, numero));
             }
 
             Cumuler(semaine, ref supplementaires, ref manquantes);
@@ -666,12 +673,13 @@ public sealed class BaseClient
             total += semaine.TotalTravaille;
             paye += semaine.TotalPaye;
             solidarite += semaine.TotalSolidarite;
+            ferie += semaine.TotalFeriePaye;
             majorees = majorees.Plus(semaine.Detail);
             conges += semaine.Jours.Count(j => j.Conge);
             maladie += semaine.Jours.Count(j => j.Maladie);
         }
 
-        return (supplementaires, manquantes, total, conges, maladie, majorees, paye, solidarite);
+        return (supplementaires, manquantes, total, conges, maladie, majorees, paye, solidarite, ferie);
     }
 
     /// <summary>
@@ -679,11 +687,59 @@ public sealed class BaseClient
     /// manquantes par rapport au contrat de l'autre.
     /// </summary>
     /// <summary>
-    /// Heures payees d'un mois : le total travaille, moins les journees de
-    /// solidarite. Ce sont elles qui produisent le salaire.
+    /// Heures payees d'un mois : le travail effectif, moins les journees de
+    /// solidarite qui ne sont pas payees, plus les jours feries chomes qui le
+    /// sont. Ce sont elles qui produisent le salaire.
     /// </summary>
     public TimeSpan TotalDuMoisPaye(int annee, int mois) =>
-        TotalDuMois(annee, mois) - TotalDuMoisSolidarite(annee, mois);
+        TotalDuMois(annee, mois) - TotalDuMoisSolidarite(annee, mois) + TotalDuMoisFerie(annee, mois);
+
+    /// <summary>
+    /// Heures de ferie chome d'un mois : payees, mais non travaillees. Elles
+    /// couvrent le contrat sans entrer dans le total du mois.
+    /// </summary>
+    public TimeSpan TotalDuMoisFerie(int annee, int mois)
+    {
+        var premier = new DateOnly(annee, mois, 1);
+        var dernier = premier.AddMonths(1).AddDays(-1);
+
+        var semaines = new HashSet<(int AnneeIso, int Numero)>();
+
+        for (var jour = premier; jour <= dernier; jour = jour.AddDays(1))
+        {
+            semaines.Add(SemaineTravail.SemaineIsoDe(jour));
+        }
+
+        var types = ChargerHorairesTypes();
+        var total = TimeSpan.Zero;
+
+        foreach (var (anneeIso, numero) in semaines)
+        {
+            var semaine = Charger(anneeIso, numero);
+
+            if (semaine is null)
+            {
+                semaine = SemaineTravail.Creer(anneeIso, numero);
+                AppliquerModele(semaine, types.ModelePour(anneeIso, numero));
+                AppliquerFeries(semaine, types.ModelePour(anneeIso, numero));
+            }
+
+            foreach (var jour in semaine.Jours)
+            {
+                if (!jour.FeriePaye || jour.MaladieNonPayee)
+                {
+                    continue;
+                }
+
+                if (jour.Date.Year == annee && jour.Date.Month == mois)
+                {
+                    total += jour.DureeTravaillee ?? TimeSpan.Zero;
+                }
+            }
+        }
+
+        return total;
+    }
 
     /// <summary>Heures de solidarite d'un mois : travaillees, non payees.</summary>
     public TimeSpan TotalDuMoisSolidarite(int annee, int mois)
@@ -709,6 +765,7 @@ public sealed class BaseClient
             {
                 semaine = SemaineTravail.Creer(anneeIso, numero);
                 AppliquerModele(semaine, types.ModelePour(anneeIso, numero));
+                AppliquerFeries(semaine, types.ModelePour(anneeIso, numero));
             }
 
             foreach (var jour in semaine.Jours)
@@ -742,7 +799,11 @@ public sealed class BaseClient
     {
         var mensualisation = TimeSpan.FromHours(Mensualisation.Heures);
 
-        var manque = mensualisation - TotalDuMois(annee, mois);
+        // Le ferie chome couvre le contrat, meme s'il ne compte pas comme
+        // travail effectif : il ne doit donc pas creuser le manque.
+        var couvert = TotalDuMois(annee, mois) + TotalDuMoisFerie(annee, mois);
+
+        var manque = mensualisation - couvert;
 
         return manque > TimeSpan.Zero ? manque : TimeSpan.Zero;
     }
@@ -777,6 +838,7 @@ public sealed class BaseClient
                 semaine = SemaineTravail.Creer(anneeIso, numero);
                 semaine.ContratHebdomadaireMinutes = contratParDefautMinutes;
                 AppliquerModele(semaine, types.ModelePour(anneeIso, numero));
+                AppliquerFeries(semaine, types.ModelePour(anneeIso, numero));
             }
 
             Cumuler(semaine, ref supplementaires, ref manquantes);
@@ -793,6 +855,10 @@ public sealed class BaseClient
     private static void Cumuler(SemaineTravail semaine, ref TimeSpan supplementaires, ref TimeSpan manquantes)
     {
         var travaille = semaine.TotalTravaille;
+
+        // Le ferie chome couvre le contrat sans etre du travail effectif : il
+        // n'ouvre aucune majoration, mais empeche un manque artificiel.
+        var couvert = semaine.TotalCouvert;
         var contrat = TimeSpan.FromMinutes(semaine.ContratHebdomadaireMinutes);
 
         if (travaille > SeuilLegal)
@@ -800,9 +866,9 @@ public sealed class BaseClient
             supplementaires += travaille - SeuilLegal;
         }
 
-        if (travaille < contrat)
+        if (couvert < contrat)
         {
-            manquantes += contrat - travaille;
+            manquantes += contrat - couvert;
         }
     }
 
@@ -836,6 +902,7 @@ public sealed class BaseClient
                 semaine = SemaineTravail.Creer(anneeIso, numero);
                 semaine.ContratHebdomadaireMinutes = contratParDefautMinutes;
                 AppliquerModele(semaine, types.ModelePour(anneeIso, numero));
+                AppliquerFeries(semaine, types.ModelePour(anneeIso, numero));
             }
 
             total = total.Plus(Majorations.Calculer(semaine, premier, dernier));

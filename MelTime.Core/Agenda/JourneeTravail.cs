@@ -59,6 +59,15 @@ public sealed class JourneeTravail
     /// </summary>
     public bool Solidarite { get; set; }
 
+    /// <summary>
+    /// Journee feriee chomee, payee au volume prevu par le calendrier.
+    ///
+    /// Ses heures ne sont pas du temps de travail effectif : elles ne comptent
+    /// ni dans le total de la semaine, ni dans les majorations. Elles sont en
+    /// revanche remunerees et couvrent le contrat, sans creer de manque.
+    /// </summary>
+    public bool FeriePaye { get; set; }
+
     /// <summary>Vrai lorsque l'arrivee et le depart sont tous deux saisis.</summary>
     public bool EstComplete => Arrivee is not null && Depart is not null;
 

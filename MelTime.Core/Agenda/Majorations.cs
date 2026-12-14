@@ -117,6 +117,13 @@ public static class Majorations
                 continue;
             }
 
+            // Un jour ferie chome est paye mais pas travaille : il ne doit pas
+            // davantage peser sur le seuil des 35 h.
+            if (jour.FeriePaye)
+            {
+                continue;
+            }
+
             var heures = (jour.DureeTravaillee ?? TimeSpan.Zero).TotalHours;
 
             if (heures <= 0)

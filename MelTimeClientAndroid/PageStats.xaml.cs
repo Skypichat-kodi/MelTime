@@ -21,6 +21,9 @@ public partial class PageStats : ContentPage
     private static readonly Color CouleurAbsences = Color.FromArgb("#242424");
     private static readonly Color CouleurSolidarite = Color.FromArgb("#FFA500");
 
+    /// <summary>Heures de ferie chome : payees, mais non travaillees.</summary>
+    private static readonly Color CouleurFerie = Color.FromArgb("#8E5BC8");
+
     private static readonly TimeSpan SeuilLegal = TimeSpan.FromHours(35);
 
     private readonly ClientApi _api;
@@ -239,7 +242,7 @@ public partial class PageStats : ContentPage
 
         var manquantes = total < contrat ? contrat - total : TimeSpan.Zero;
 
-        Remplir(0, EnDuree(_semaine.SupDix), EnDuree(_semaine.SupVingtCinq), EnDuree(_semaine.Dimanche), manquantes, total, EnDuree(_semaine.Solidarite), _semaine.HeuresMajorees);
+        Remplir(0, EnDuree(_semaine.SupDix), EnDuree(_semaine.SupVingtCinq), EnDuree(_semaine.Dimanche), manquantes, total, EnDuree(_semaine.Solidarite), EnDuree(_semaine.Ferie), _semaine.HeuresMajorees);
     }
 
     private async Task ChargerMoisAsync()
@@ -251,7 +254,7 @@ public partial class PageStats : ContentPage
 
             var mois = await _api.TotalMoisAsync(aujourdhui.Year, aujourdhui.Month);
 
-            Remplir(1, EnDuree(mois.SupDix), EnDuree(mois.SupVingtCinq), EnDuree(mois.Dimanche), EnDuree(mois.Manquantes), EnDuree(mois.TotalTravaille), EnDuree(mois.Solidarite), EnNombre(mois.HeuresMajorees));
+            Remplir(1, EnDuree(mois.SupDix), EnDuree(mois.SupVingtCinq), EnDuree(mois.Dimanche), EnDuree(mois.Manquantes), EnDuree(mois.TotalTravaille), EnDuree(mois.Solidarite), EnDuree(mois.Ferie), EnNombre(mois.HeuresMajorees));
         }
         catch (Exception)
         {
@@ -266,7 +269,7 @@ public partial class PageStats : ContentPage
         {
             var solde = await _api.SoldeAsync();
 
-            Remplir(2, EnDuree(solde.SupDix), EnDuree(solde.SupVingtCinq), EnDuree(solde.Dimanche), EnDuree(solde.Manquantes), EnDuree(solde.TotalTravaille), EnDuree(solde.Solidarite), EnNombre(solde.HeuresMajorees));
+            Remplir(2, EnDuree(solde.SupDix), EnDuree(solde.SupVingtCinq), EnDuree(solde.Dimanche), EnDuree(solde.Manquantes), EnDuree(solde.TotalTravaille), EnDuree(solde.Solidarite), EnDuree(solde.Ferie), EnNombre(solde.HeuresMajorees));
 
             AjouterAbsences(solde.CongesPris, solde.CongesAcquis, solde.JoursMaladie);
             AjouterSalaireMoyen(EnDuree(solde.TotalTravaille));
@@ -277,7 +280,7 @@ public partial class PageStats : ContentPage
         }
     }
 
-    private void Remplir(int index, TimeSpan supDix, TimeSpan supVingtCinq, TimeSpan dimanche, TimeSpan manquantes, TimeSpan travaille, TimeSpan solidarite, double majorees)
+    private void Remplir(int index, TimeSpan supDix, TimeSpan supVingtCinq, TimeSpan dimanche, TimeSpan manquantes, TimeSpan travaille, TimeSpan solidarite, TimeSpan ferie, double majorees)
     {
         var (_, valeurs) = _lignes[index];
 
@@ -300,34 +303,52 @@ public partial class PageStats : ContentPage
 
         // Les salaires se calculent sur l'equivalent en heures majorees :
         // heures supplementaires a 10 % puis 25 %, dimanche a 50 %.
-        AfficherTravaille(valeurs[5], travaille, solidarite);
+        AfficherTravaille(valeurs[5], travaille, solidarite, ferie);
         valeurs[6].Text = Montant(_tauxBrut, majorees);
         valeurs[7].Text = Montant(_tauxNet, majorees);
     }
 
     /// <summary>
-    /// Heures payees, puis la part de solidarite entre parentheses : le total
-    /// des heures travaillees est la somme des deux. Les heures de solidarite
-    /// sont faites, mais ne sont pas payees, d'ou leur couleur distincte,
-    /// la meme que celle employee pour la solidarite dans le reste de la page.
+    /// Heures travaillees, suivies des deux corrections qui menent au salaire.
+    ///
+    /// La solidarite se retire (travaillee, non payee), le ferie chome
+    /// s'ajoute (paye, non travaille). Chacun garde sa couleur. Le signe evite
+    /// toute ambiguite de lecture.
     /// </summary>
-    private static void AfficherTravaille(Label cible, TimeSpan total, TimeSpan solidarite)
+    private static void AfficherTravaille(
+        Label cible,
+        TimeSpan travaille,
+        TimeSpan solidarite,
+        TimeSpan ferie)
     {
-        if (solidarite <= TimeSpan.Zero)
+        if (solidarite <= TimeSpan.Zero && ferie <= TimeSpan.Zero)
         {
             cible.FormattedText = null;
-            cible.Text = Durees.Formater(total);
+            cible.Text = Durees.Formater(travaille);
             return;
         }
 
         var texte = new FormattedString();
 
-        texte.Spans.Add(new Span { Text = Durees.Formater(total - solidarite) });
-        texte.Spans.Add(new Span
+        texte.Spans.Add(new Span { Text = Durees.Formater(travaille) });
+
+        if (ferie > TimeSpan.Zero)
         {
-            Text = $" + ({Durees.Formater(solidarite)})",
-            TextColor = CouleurSolidarite
-        });
+            texte.Spans.Add(new Span
+            {
+                Text = $" + ({Durees.Formater(ferie)}) férié",
+                TextColor = CouleurFerie
+            });
+        }
+
+        if (solidarite > TimeSpan.Zero)
+        {
+            texte.Spans.Add(new Span
+            {
+                Text = $" − ({Durees.Formater(solidarite)}) solidarité",
+                TextColor = CouleurSolidarite
+            });
+        }
 
         cible.FormattedText = texte;
     }

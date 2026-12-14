@@ -81,8 +81,16 @@ public partial class FenetrePrincipale : Window
     private TimeSpan _solidariteMois;
     private TimeSpan _solidariteAnnee;
 
+    // Heures de ferie chome : payees, mais pas travaillees.
+    private TimeSpan _ferieSemaine;
+    private TimeSpan _ferieMois;
+    private TimeSpan _ferieAnnee;
+
     /// <summary>Couleur de la solidarite, partagee avec la pastille de la colonne DIF.</summary>
     private static readonly Color CouleurSolidarite = Color.FromRgb(0xFF, 0xA5, 0x00);
+
+    /// <summary>Couleur des jours feries chomes, comme la pastille de la colonne DIF.</summary>
+    private static readonly Color CouleurFerie = Color.FromRgb(0x8E, 0x5B, 0xC8);
 
     /// <summary>Pastilles d'etat, une par jour et par type d'absence.</summary>
     private readonly Ellipse[] _pastillesMaladie = new Ellipse[7];
@@ -843,6 +851,7 @@ public partial class FenetrePrincipale : Window
             _heuresMois = EnDuree(total.TotalTravaille);
             _majoreesMois = EnNombre(total.HeuresMajorees);
             _solidariteMois = EnDuree(total.Solidarite);
+            _ferieMois = EnDuree(total.Ferie);
             AfficherSalairesPeriodes();
         }
         catch (Exception)
@@ -930,6 +939,7 @@ public partial class FenetrePrincipale : Window
             _heuresAnnee = EnDuree(solde.TotalTravaille);
             _majoreesAnnee = EnNombre(solde.HeuresMajorees);
             _solidariteAnnee = EnDuree(solde.Solidarite);
+            _ferieAnnee = EnDuree(solde.Ferie);
             AfficherSalairesPeriodes();
         }
         catch (Exception)
@@ -1027,6 +1037,7 @@ public partial class FenetrePrincipale : Window
         _heuresSemaine = modele.TotalTravaille;
         _majoreesSemaine = modele.HeuresMajorees;
         _solidariteSemaine = modele.TotalSolidarite;
+        _ferieSemaine = modele.TotalFeriePaye;
         AfficherSalairesPeriodes();
 
         for (var jour = 0; jour < 7; jour++)
@@ -1759,15 +1770,15 @@ public partial class FenetrePrincipale : Window
         var tauxBrut = brut is > 0 ? (decimal?)((double)brut.Value / heuresMensuelles) : null;
         var tauxNet = net is > 0 ? (decimal?)((double)net.Value / heuresMensuelles) : null;
 
-        AfficherTravaille(TexteTravailleSemaine, _heuresSemaine, _solidariteSemaine);
+        AfficherTravaille(TexteTravailleSemaine, _heuresSemaine, _solidariteSemaine, _ferieSemaine);
         TexteBrutSemaine.Text = Montant(tauxBrut, _majoreesSemaine);
         TexteNetSemaine.Text = Montant(tauxNet, _majoreesSemaine);
 
-        AfficherTravaille(TexteTravailleMois, _heuresMois, _solidariteMois);
+        AfficherTravaille(TexteTravailleMois, _heuresMois, _solidariteMois, _ferieMois);
         TexteBrutMois.Text = Montant(tauxBrut, _majoreesMois);
         TexteNetMois.Text = Montant(tauxNet, _majoreesMois);
 
-        AfficherTravaille(TexteTravailleAn, _heuresAnnee, _solidariteAnnee);
+        AfficherTravaille(TexteTravailleAn, _heuresAnnee, _solidariteAnnee, _ferieAnnee);
         TexteBrutAn.Text = Montant(tauxBrut, _majoreesAnnee);
         TexteNetAn.Text = Montant(tauxNet, _majoreesAnnee);
 
@@ -1786,26 +1797,36 @@ public partial class FenetrePrincipale : Window
 
 
     /// <summary>
-    /// Heures payees, puis la part de solidarite entre parentheses : le total
-    /// des heures travaillees est la somme des deux. Les heures de solidarite
-    /// sont faites, mais ne sont pas payees, d'ou leur couleur distincte,
-    /// la meme que la pastille de la colonne DIF.
+    /// Heures travaillees, suivies des deux corrections qui menent au salaire.
+    ///
+    /// La solidarite se retire (travaillee, non payee), le ferie chome
+    /// s'ajoute (paye, non travaille). Chacun garde sa couleur, la meme que
+    /// dans la colonne DIF. Le signe evite toute ambiguite de lecture.
     /// </summary>
-    private static void AfficherTravaille(TextBlock cible, TimeSpan total, TimeSpan solidarite)
+    private static void AfficherTravaille(
+        TextBlock cible,
+        TimeSpan travaille,
+        TimeSpan solidarite,
+        TimeSpan ferie)
     {
         cible.Inlines.Clear();
+        cible.Inlines.Add(new Run(Durees.Formater(travaille)));
 
-        if (solidarite <= TimeSpan.Zero)
+        if (ferie > TimeSpan.Zero)
         {
-            cible.Inlines.Add(new Run(Durees.Formater(total)));
-            return;
+            cible.Inlines.Add(new Run($" + ({Durees.Formater(ferie)}) férié")
+            {
+                Foreground = new SolidColorBrush(CouleurFerie)
+            });
         }
 
-        cible.Inlines.Add(new Run(Durees.Formater(total - solidarite)));
-        cible.Inlines.Add(new Run($" + ({Durees.Formater(solidarite)})")
+        if (solidarite > TimeSpan.Zero)
         {
-            Foreground = new SolidColorBrush(CouleurSolidarite)
-        });
+            cible.Inlines.Add(new Run($" − ({Durees.Formater(solidarite)}) solidarité")
+            {
+                Foreground = new SolidColorBrush(CouleurSolidarite)
+            });
+        }
     }
 
     private static string Montant(decimal? taux, TimeSpan heures) =>

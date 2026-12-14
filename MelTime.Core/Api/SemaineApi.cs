@@ -34,6 +34,12 @@ public sealed class SemaineApi
     /// </summary>
     public string Solidarite { get; set; } = "00:00";
 
+    /// <summary>
+    /// Heures de ferie chome comprises dans la periode : payees, mais non
+    /// travaillees. Elles ne comptent ni dans le total, ni dans les majorations.
+    /// </summary>
+    public string Ferie { get; set; } = "00:00";
+
     /// <summary>Heures au-dela du contrat de la semaine, par exemple « 05:00 ».</summary>
     public string HeuresSupplementaires { get; set; } = "00:00";
 
@@ -64,7 +70,7 @@ public sealed class SemaineApi
             Lundi = semaine.Lundi.ToString(FormatDate, CultureInfo.InvariantCulture),
             ContratHebdomadaireMinutes = semaine.ContratHebdomadaireMinutes,
             TotalTravaille = Durees.Formater(semaine.TotalTravaille),
-            Solidarite = Durees.Formater(semaine.TotalSolidarite),
+            Ferie = Durees.Formater(semaine.TotalFeriePaye),
             HeuresSupplementaires = Durees.Formater(semaine.HeuresSupplementaires()),
             HeuresMajorees = semaine.HeuresMajorees,
             SupDix = Durees.Formater(semaine.Detail.DureeDix),

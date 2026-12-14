@@ -222,18 +222,34 @@ public static class FeuilleSemainePdf
 
         var travaille = EnDuree(semaine.TotalTravaille);
         var solidarite = EnDuree(semaine.Solidarite);
-        var paye = travaille - solidarite;
+        var ferie = EnDuree(semaine.Ferie);
 
-        // Bloc 1 : le temps travaille.
+        // Bloc 1 : le travail effectif, suivi des deux corrections signees.
+        // La meme presentation que dans les clients, pour qu'une feuille
+        // imprimee et un ecran ne racontent pas deux choses differentes.
         pdf.Texte(Marge + 14, y + 12, "Travaillé", 10, couleur: Couleur.TexteSecondaire);
-        pdf.Texte(Marge + 14, y + 28, Durees.Formater(paye), 20, gras: true, couleur: Couleur.BleuAccent);
+        pdf.Texte(Marge + 14, y + 28, Durees.Formater(travaille), 20, gras: true, couleur: Couleur.BleuAccent);
+
+        var note = Marge + 110;
+
+        if (ferie > TimeSpan.Zero)
+        {
+            pdf.Texte(
+                note,
+                y + 34,
+                $"+ ({Durees.Formater(ferie)}) férié",
+                9,
+                couleur: Couleur.Violet);
+
+            note += 92;
+        }
 
         if (solidarite > TimeSpan.Zero)
         {
             pdf.Texte(
-                Marge + 110,
+                note,
                 y + 34,
-                $"+ ({Durees.Formater(solidarite)}) solidarité",
+                $"− ({Durees.Formater(solidarite)}) solidarité",
                 9,
                 couleur: Couleur.Ambre);
         }
@@ -250,9 +266,11 @@ public static class FeuilleSemainePdf
         pdf.Texte(Marge + 458, y + 28, semaine.Dimanche, 13, gras: true, couleur: Couleur.Violet);
         pdf.Texte(Marge + 502, y + 31, "dimanche", 9, couleur: Couleur.TexteSecondaire);
 
-        // Bloc 3 : le manque au contrat.
+        // Bloc 3 : le manque au contrat. Le ferie chome couvre le contrat,
+        // meme s'il n'est pas du travail effectif.
         var contrat = TimeSpan.FromMinutes(semaine.ContratHebdomadaireMinutes);
-        var manque = travaille < contrat ? contrat - travaille : TimeSpan.Zero;
+        var couvert = travaille + ferie;
+        var manque = couvert < contrat ? contrat - couvert : TimeSpan.Zero;
 
         pdf.Texte(Marge + 620, y + 12, "Manque", 10, couleur: Couleur.TexteSecondaire);
         pdf.Texte(
