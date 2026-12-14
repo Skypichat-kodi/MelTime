@@ -18,7 +18,7 @@ namespace MelTime.Core.Impression;
 public static class FeuilleSemainePdf
 {
     private const double Marge = 40;
-    private const double HauteurBandeau = 92;
+    private const double HauteurBandeau = 88;
     private const double HauteurEntete = 26;
     private const double HauteurLigne = 36;
 
@@ -30,29 +30,17 @@ public static class FeuilleSemainePdf
     /// <summary>Largeur des sept colonnes du tableau, en points.</summary>
     private static readonly double[] Colonnes = { 95, 105, 85, 145, 85, 95, 152 };
 
-    /// <summary>Fond de l'en-tete, une teinte par colonne.</summary>
-    private static readonly Couleur[] TeintesEntete =
-    {
-        new(11, 79, 122),     // Jour
-        new(14, 90, 138),     // Date
-        new(18, 105, 154),    // Arrivée
-        new(22, 120, 170),    // Pause
-        new(26, 135, 186),    // Départ
-        new(0, 120, 212),     // Durée
-        new(91, 58, 142)      // Observation
-    };
+    /// <summary>Ardoise du bandeau : bleu tres desature, pour ne pas ecraser la page.</summary>
+    private static readonly Couleur Ardoise = new(38, 58, 76);
 
-    /// <summary>Fond des cellules, une teinte par colonne.</summary>
-    private static readonly Couleur[] TeintesCellule =
-    {
-        new(238, 244, 250),   // Jour
-        new(243, 248, 252),   // Date
-        new(250, 252, 254),   // Arrivée
-        new(250, 252, 254),   // Pause
-        new(250, 252, 254),   // Départ
-        new(232, 241, 251),   // Durée
-        new(253, 247, 238)    // Observation
-    };
+    /// <summary>Fond de l'en-tete : un gris bleute discret, texte fonce.</summary>
+    private static readonly Couleur FondEntete = new(227, 233, 239);
+
+    /// <summary>Fond des lignes paires, a peine teinte.</summary>
+    private static readonly Couleur LignePaire = new(247, 248, 250);
+
+    /// <summary>Filet des cellules : assez soutenu pour rester net a l'impression.</summary>
+    private static readonly Couleur FiletCellule = new(169, 183, 196);
 
     /// <summary>
     /// Compose le document.
@@ -73,8 +61,8 @@ public static class FeuilleSemainePdf
 
     private static void DessinerBandeau(PdfSimple pdf, SemaineApi semaine, string nomClient)
     {
-        pdf.Rectangle(0, 0, PdfSimple.Largeur, HauteurBandeau, Couleur.BleuNuit);
-        pdf.Rectangle(0, HauteurBandeau, PdfSimple.Largeur, 3, Couleur.BleuAccent);
+        pdf.Rectangle(0, 0, PdfSimple.Largeur, HauteurBandeau, Ardoise);
+        pdf.Rectangle(0, HauteurBandeau, PdfSimple.Largeur, 2, Couleur.BleuAccent);
 
         // Le numero de semaine, en grand : c'est ce qu'on cherche d'abord.
         pdf.Texte(Marge, 22, $"S{semaine.Numero}", 44, gras: true, couleur: Couleur.BleuClair);
@@ -116,13 +104,13 @@ public static class FeuilleSemainePdf
 
         var titres = new[] { "Jour", "Date", "Arrivée", "Pause", "Départ", "Durée", "Observation" };
 
-        // En-tete : une teinte par colonne, texte blanc.
+        // En-tete : fond gris bleute, texte fonce. Le bleu reste aux accents.
+        pdf.Rectangle(Marge, haut, largeurTable, HauteurEntete, FondEntete);
+
         var x = Marge;
 
         for (var colonne = 0; colonne < Colonnes.Length; colonne++)
         {
-            pdf.Rectangle(x, haut, Colonnes[colonne], HauteurEntete, TeintesEntete[colonne]);
-
             pdf.Texte(
                 x + Colonnes[colonne] / 2,
                 haut + 9,
@@ -130,7 +118,7 @@ public static class FeuilleSemainePdf
                 9.5,
                 gras: true,
                 alignement: 1,
-                couleur: Couleur.BleuClair);
+                couleur: Couleur.BleuNuit);
 
             x += Colonnes[colonne];
         }
@@ -141,13 +129,10 @@ public static class FeuilleSemainePdf
         {
             var jour = semaine.Jours.FirstOrDefault(j => j.Index == index);
 
-            // Fond de chaque cellule, selon sa colonne.
-            x = Marge;
-
-            for (var colonne = 0; colonne < Colonnes.Length; colonne++)
+            // Lignes paires a peine teintees : l'oeil suit sans effort.
+            if (index % 2 == 1)
             {
-                pdf.Rectangle(x, y, Colonnes[colonne], HauteurLigne, TeintesCellule[colonne]);
-                x += Colonnes[colonne];
+                pdf.Rectangle(Marge, y, largeurTable, HauteurLigne, LignePaire);
             }
 
             x = Marge;
@@ -183,23 +168,27 @@ public static class FeuilleSemainePdf
             y += HauteurLigne;
         }
 
-        // Cadre des cellules : horizontales puis verticales, en une seule teinte.
+        // Cadre des cellules : traits francs, 0,9 pt, pour rester nets a
+        // l'impression comme a l'ecran. Le pourtour est plus epais.
         for (var ligne = 0; ligne <= 7; ligne++)
         {
-            pdf.Trait(Marge, haut + HauteurEntete + ligne * HauteurLigne, largeurTable, 0.5, Couleur.Filet);
+            pdf.Trait(Marge, haut + HauteurEntete + ligne * HauteurLigne, largeurTable, 0.9, FiletCellule);
         }
 
         x = Marge;
 
         for (var colonne = 0; colonne <= Colonnes.Length; colonne++)
         {
-            pdf.TraitVertical(x, haut, y - haut, 0.5, Couleur.Filet);
+            pdf.TraitVertical(x, haut, y - haut, 0.9, FiletCellule);
 
             if (colonne < Colonnes.Length)
             {
                 x += Colonnes[colonne];
             }
         }
+
+        // Pourtour : un filet plus marque ferme le tableau.
+        pdf.Cadre(Marge, haut, largeurTable, y - haut, 1.4, FiletCellule);
 
         return y;
     }
