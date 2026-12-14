@@ -7,21 +7,20 @@ namespace MelTime.Core.Impression;
 /// <summary>
 /// Feuille de temps d'une semaine, prete a imprimer.
 ///
-/// Une page A4 paysage : un bandeau bleu rappelle qui, quelle semaine et quel
-/// contrat ; le tableau porte les sept journees, avec des couleurs qui
-/// distinguent d'un coup d'oeil le travail des absences ; le bas rassemble les
-/// totaux et, si les tarifs sont renseignes, les montants brut et net.
+/// Une page A4 paysage. Le numero de semaine occupe la place principale : sur
+/// une feuille imprimee, c'est ce qu'on cherche en premier. Le tableau porte
+/// les sept journees, chaque colonne ayant sa teinte et chaque cellule son
+/// cadre ; le bas rassemble les totaux.
 ///
-/// Aucune signature : le document sert a verifier et a archiver, pas a etre
-/// signe. Les montants sont facultatifs : sans tarifs saisis, le PDF reste
-/// utilisable.
+/// Aucun montant : la feuille sert a attester du temps accompli, pas a servir
+/// de bulletin de paie.
 /// </summary>
 public static class FeuilleSemainePdf
 {
     private const double Marge = 40;
-    private const double HauteurBandeau = 70;
-    private const double HauteurEntete = 24;
-    private const double HauteurLigne = 32;
+    private const double HauteurBandeau = 92;
+    private const double HauteurEntete = 26;
+    private const double HauteurLigne = 36;
 
     private static readonly string[] NomsJours =
     {
@@ -31,16 +30,34 @@ public static class FeuilleSemainePdf
     /// <summary>Largeur des sept colonnes du tableau, en points.</summary>
     private static readonly double[] Colonnes = { 95, 105, 85, 145, 85, 95, 152 };
 
+    /// <summary>Fond de l'en-tete, une teinte par colonne.</summary>
+    private static readonly Couleur[] TeintesEntete =
+    {
+        new(11, 79, 122),     // Jour
+        new(14, 90, 138),     // Date
+        new(18, 105, 154),    // Arrivée
+        new(22, 120, 170),    // Pause
+        new(26, 135, 186),    // Départ
+        new(0, 120, 212),     // Durée
+        new(91, 58, 142)      // Observation
+    };
+
+    /// <summary>Fond des cellules, une teinte par colonne.</summary>
+    private static readonly Couleur[] TeintesCellule =
+    {
+        new(238, 244, 250),   // Jour
+        new(243, 248, 252),   // Date
+        new(250, 252, 254),   // Arrivée
+        new(250, 252, 254),   // Pause
+        new(250, 252, 254),   // Départ
+        new(232, 241, 251),   // Durée
+        new(253, 247, 238)    // Observation
+    };
+
     /// <summary>
-    /// Compose le document. Les montants peuvent etre nuls : l'encadre
-    /// correspondant est alors omis.
+    /// Compose le document.
     /// </summary>
-    public static byte[] Generer(
-        SemaineApi semaine,
-        string nomClient,
-        decimal? brut = null,
-        decimal? net = null,
-        string? version = null)
+    public static byte[] Generer(SemaineApi semaine, string nomClient, string? version = null)
     {
         ArgumentNullException.ThrowIfNull(semaine);
 
@@ -48,7 +65,7 @@ public static class FeuilleSemainePdf
 
         DessinerBandeau(pdf, semaine, nomClient);
         var bas = DessinerTableau(pdf, semaine);
-        DessinerTotaux(pdf, semaine, bas, brut, net);
+        DessinerTotaux(pdf, semaine, bas);
         DessinerPied(pdf, version);
 
         return pdf.Rendre();
@@ -57,38 +74,36 @@ public static class FeuilleSemainePdf
     private static void DessinerBandeau(PdfSimple pdf, SemaineApi semaine, string nomClient)
     {
         pdf.Rectangle(0, 0, PdfSimple.Largeur, HauteurBandeau, Couleur.BleuNuit);
-
-        // Filet d'accent, comme un liseré sous le bandeau.
         pdf.Rectangle(0, HauteurBandeau, PdfSimple.Largeur, 3, Couleur.BleuAccent);
 
-        pdf.Texte(Marge, 16, "Feuille de temps", 19, gras: true, couleur: Couleur.BleuClair);
+        // Le numero de semaine, en grand : c'est ce qu'on cherche d'abord.
+        pdf.Texte(Marge, 22, $"S{semaine.Numero}", 44, gras: true, couleur: Couleur.BleuClair);
+
+        var du = semaine.Jours.FirstOrDefault()?.Date ?? semaine.Lundi;
+        var au = semaine.Jours.LastOrDefault()?.Date ?? semaine.Lundi;
+
+        pdf.Texte(Marge + 118, 34, $"du {EnDate(du)}", 14, couleur: Couleur.BleuClair);
+        pdf.Texte(Marge + 118, 56, $"au {EnDate(au)}", 14, couleur: Couleur.BleuClair);
 
         if (!string.IsNullOrWhiteSpace(nomClient))
         {
             pdf.Texte(
                 PdfSimple.Largeur - Marge,
-                22,
+                32,
                 nomClient,
-                13,
+                14,
                 gras: true,
                 alignement: 2,
                 couleur: Couleur.BleuClair);
         }
 
-        var du = semaine.Jours.FirstOrDefault()?.Date ?? semaine.Lundi;
-        var au = semaine.Jours.LastOrDefault()?.Date ?? semaine.Lundi;
-
-        var sousTitre = $"Semaine {semaine.Numero}  ·  du {EnDate(du)} au {EnDate(au)}";
-
-        pdf.Texte(Marge, 44, sousTitre, 10, couleur: new Couleur(168, 200, 224));
-
         var contrat = TimeSpan.FromMinutes(semaine.ContratHebdomadaireMinutes);
 
         pdf.Texte(
             PdfSimple.Largeur - Marge,
-            44,
+            56,
             $"Contrat {Durees.Formater(contrat)}",
-            10,
+            11,
             alignement: 2,
             couleur: new Couleur(168, 200, 224));
     }
@@ -96,25 +111,26 @@ public static class FeuilleSemainePdf
     /// <summary>Dessine le tableau des jours et retourne son bord inferieur.</summary>
     private static double DessinerTableau(PdfSimple pdf, SemaineApi semaine)
     {
-        var haut = 104;
+        var haut = 116;
         var largeurTable = PdfSimple.Largeur - 2 * Marge;
-
-        pdf.Rectangle(Marge, haut, largeurTable, HauteurEntete, Couleur.BleuClair);
 
         var titres = new[] { "Jour", "Date", "Arrivée", "Pause", "Départ", "Durée", "Observation" };
 
+        // En-tete : une teinte par colonne, texte blanc.
         var x = Marge;
 
         for (var colonne = 0; colonne < Colonnes.Length; colonne++)
         {
+            pdf.Rectangle(x, haut, Colonnes[colonne], HauteurEntete, TeintesEntete[colonne]);
+
             pdf.Texte(
                 x + Colonnes[colonne] / 2,
-                haut + 6,
+                haut + 9,
                 titres[colonne],
-                9,
+                9.5,
                 gras: true,
                 alignement: 1,
-                couleur: Couleur.BleuNuit);
+                couleur: Couleur.BleuClair);
 
             x += Colonnes[colonne];
         }
@@ -125,10 +141,13 @@ public static class FeuilleSemainePdf
         {
             var jour = semaine.Jours.FirstOrDefault(j => j.Index == index);
 
-            // Lignes alternees : l'oeil suit la ligne sans la perdre.
-            if (index % 2 == 1)
+            // Fond de chaque cellule, selon sa colonne.
+            x = Marge;
+
+            for (var colonne = 0; colonne < Colonnes.Length; colonne++)
             {
-                pdf.Rectangle(Marge, y, largeurTable, HauteurLigne, Couleur.LigneAlternee);
+                pdf.Rectangle(x, y, Colonnes[colonne], HauteurLigne, TeintesCellule[colonne]);
+                x += Colonnes[colonne];
             }
 
             x = Marge;
@@ -147,11 +166,11 @@ public static class FeuilleSemainePdf
             for (var colonne = 0; colonne < Colonnes.Length; colonne++)
             {
                 var alignement = colonne is 0 or 6 ? 0 : 1;
-                var position = alignement == 0 ? x + 7 : x + Colonnes[colonne] / 2;
+                var position = alignement == 0 ? x + 8 : x + Colonnes[colonne] / 2;
 
                 pdf.Texte(
                     position,
-                    y + 10,
+                    y + 12,
                     valeurs[colonne],
                     10.5,
                     gras: colonne == 5,
@@ -162,119 +181,79 @@ public static class FeuilleSemainePdf
             }
 
             y += HauteurLigne;
-            pdf.Trait(Marge, y, largeurTable, 0.4, Couleur.Filet);
         }
 
-        // Filets verticaux : ils delimitent les colonnes sans les alourdir.
+        // Cadre des cellules : horizontales puis verticales, en une seule teinte.
+        for (var ligne = 0; ligne <= 7; ligne++)
+        {
+            pdf.Trait(Marge, haut + HauteurEntete + ligne * HauteurLigne, largeurTable, 0.5, Couleur.Filet);
+        }
+
         x = Marge;
 
-        for (var colonne = 0; colonne < Colonnes.Length - 1; colonne++)
+        for (var colonne = 0; colonne <= Colonnes.Length; colonne++)
         {
-            x += Colonnes[colonne];
-            pdf.TraitVertical(x, haut, y - haut, 0.3, Couleur.Filet);
+            pdf.TraitVertical(x, haut, y - haut, 0.5, Couleur.Filet);
+
+            if (colonne < Colonnes.Length)
+            {
+                x += Colonnes[colonne];
+            }
         }
 
         return y;
     }
 
-    private static void DessinerTotaux(
-        PdfSimple pdf,
-        SemaineApi semaine,
-        double haut,
-        decimal? brut,
-        decimal? net)
+    private static void DessinerTotaux(PdfSimple pdf, SemaineApi semaine, double haut)
     {
-        var y = haut + 30;
-        var hauteur = 112;
-        var largeurGauche = 430;
-        var largeurDroite = PdfSimple.Largeur - 2 * Marge - largeurGauche - 16;
-        var xDroite = Marge + largeurGauche + 16;
+        var y = haut + 28;
+        var largeur = PdfSimple.Largeur - 2 * Marge;
 
-        pdf.Rectangle(Marge, y, largeurGauche, hauteur, Couleur.FondTotaux);
-        pdf.Cadre(Marge, y, largeurGauche, hauteur, 0.6, Couleur.Filet);
-
-        pdf.Texte(Marge + 12, y + 10, "Totaux de la semaine", 11, gras: true, couleur: Couleur.BleuNuit);
+        pdf.Rectangle(Marge, y, largeur, 84, Couleur.FondTotaux);
+        pdf.Cadre(Marge, y, largeur, 84, 0.6, Couleur.Filet);
 
         var travaille = EnDuree(semaine.TotalTravaille);
         var solidarite = EnDuree(semaine.Solidarite);
         var paye = travaille - solidarite;
 
-        var ligne = y + 36;
-
-        // Travaillé, avec la part de solidarite : deux valeurs, deux couleurs.
-        pdf.Texte(Marge + 12, ligne, "Travaillé", 10, couleur: Couleur.TexteSecondaire);
-        pdf.Texte(Marge + 96, ligne, Durees.Formater(paye), 11, gras: true, couleur: Couleur.BleuAccent);
+        // Bloc 1 : le temps travaille.
+        pdf.Texte(Marge + 14, y + 12, "Travaillé", 10, couleur: Couleur.TexteSecondaire);
+        pdf.Texte(Marge + 14, y + 28, Durees.Formater(paye), 20, gras: true, couleur: Couleur.BleuAccent);
 
         if (solidarite > TimeSpan.Zero)
         {
             pdf.Texte(
-                Marge + 156,
-                ligne,
+                Marge + 110,
+                y + 34,
                 $"+ ({Durees.Formater(solidarite)}) solidarité",
                 9,
                 couleur: Couleur.Ambre);
         }
 
-        ligne += 24;
+        // Bloc 2 : les majorations, en une ligne.
+        pdf.Texte(Marge + 262, y + 12, "Majorations", 10, couleur: Couleur.TexteSecondaire);
 
-        pdf.Texte(Marge + 12, ligne, "Majorations", 10, couleur: Couleur.TexteSecondaire);
-        pdf.Texte(Marge + 96, ligne, semaine.SupDix, 10, gras: true, couleur: Couleur.BleuAccent);
-        pdf.Texte(Marge + 142, ligne, "à 10 %", 9, couleur: Couleur.TexteSecondaire);
-        pdf.Texte(Marge + 196, ligne, semaine.SupVingtCinq, 10, gras: true, couleur: Couleur.BleuNuit);
-        pdf.Texte(Marge + 242, ligne, "à 25 %", 9, couleur: Couleur.TexteSecondaire);
-        pdf.Texte(Marge + 300, ligne, semaine.Dimanche, 10, gras: true, couleur: Couleur.Violet);
-        pdf.Texte(Marge + 346, ligne, "dimanche", 9, couleur: Couleur.TexteSecondaire);
+        pdf.Texte(Marge + 262, y + 28, semaine.SupDix, 13, gras: true, couleur: Couleur.BleuAccent);
+        pdf.Texte(Marge + 306, y + 31, "à 10 %", 9, couleur: Couleur.TexteSecondaire);
 
-        ligne += 24;
+        pdf.Texte(Marge + 360, y + 28, semaine.SupVingtCinq, 13, gras: true, couleur: Couleur.BleuNuit);
+        pdf.Texte(Marge + 404, y + 31, "à 25 %", 9, couleur: Couleur.TexteSecondaire);
 
+        pdf.Texte(Marge + 458, y + 28, semaine.Dimanche, 13, gras: true, couleur: Couleur.Violet);
+        pdf.Texte(Marge + 502, y + 31, "dimanche", 9, couleur: Couleur.TexteSecondaire);
+
+        // Bloc 3 : le manque au contrat.
         var contrat = TimeSpan.FromMinutes(semaine.ContratHebdomadaireMinutes);
         var manque = travaille < contrat ? contrat - travaille : TimeSpan.Zero;
 
-        pdf.Texte(Marge + 12, ligne, "Manque", 10, couleur: Couleur.TexteSecondaire);
+        pdf.Texte(Marge + 620, y + 12, "Manque", 10, couleur: Couleur.TexteSecondaire);
         pdf.Texte(
-            Marge + 96,
-            ligne,
+            Marge + 620,
+            y + 28,
             manque > TimeSpan.Zero ? Durees.Formater(manque) : "aucun",
-            11,
+            manque > TimeSpan.Zero ? 20 : 13,
             gras: manque > TimeSpan.Zero,
             couleur: manque > TimeSpan.Zero ? Couleur.Rouge : Couleur.TexteSecondaire);
-
-        // Montants : un fond plein, comme un cachet. Ils sautent aux yeux.
-        if (brut is > 0 || net is > 0)
-        {
-            pdf.Rectangle(xDroite, y, largeurDroite, hauteur, Couleur.BleuNuit);
-
-            pdf.Texte(xDroite + 14, y + 10, "Montants", 11, gras: true, couleur: Couleur.BleuClair);
-
-            pdf.Texte(xDroite + 14, y + 36, "Brut", 9, couleur: new Couleur(168, 200, 224));
-            pdf.Texte(
-                xDroite + 14,
-                y + 48,
-                brut is > 0 ? Montant(brut.Value) : "—",
-                16,
-                gras: true,
-                couleur: Couleur.BleuClair);
-
-            pdf.Texte(xDroite + 14, y + 78, "Net", 9, couleur: new Couleur(168, 200, 224));
-            pdf.Texte(
-                xDroite + 14,
-                y + 90,
-                net is > 0 ? Montant(net.Value) : "—",
-                16,
-                gras: true,
-                couleur: Couleur.BleuClair);
-        }
-        else
-        {
-            pdf.Cadre(xDroite, y, largeurDroite, hauteur, 0.6, Couleur.Filet);
-            pdf.Texte(
-                xDroite + largeurDroite / 2,
-                y + 42,
-                "Tarifs non renseignés",
-                9,
-                alignement: 1,
-                couleur: Couleur.TexteSecondaire);
-        }
     }
 
     private static void DessinerPied(PdfSimple pdf, string? version)
@@ -379,9 +358,6 @@ public static class FeuilleSemainePdf
         DateTime.TryParseExact(date, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var valeur)
             ? valeur.ToString("ddd dd/MM", CultureInfo.GetCultureInfo("fr-FR"))
             : date;
-
-    private static string Montant(decimal valeur) =>
-        valeur.ToString("N2", CultureInfo.GetCultureInfo("fr-FR")) + " €";
 
     /// <summary>Relit une duree transmise par l'API, au format « hh:mm ».</summary>
     private static TimeSpan EnDuree(string? texte)

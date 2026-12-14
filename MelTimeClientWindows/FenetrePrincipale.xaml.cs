@@ -81,10 +81,6 @@ public partial class FenetrePrincipale : Window
     private TimeSpan _solidariteMois;
     private TimeSpan _solidariteAnnee;
 
-    // Montants de la semaine affichee, pour l'export PDF.
-    private decimal? _brutSemaine;
-    private decimal? _netSemaine;
-
     /// <summary>Couleur de la solidarite, partagee avec la pastille de la colonne DIF.</summary>
     private static readonly Color CouleurSolidarite = Color.FromRgb(0xFF, 0xA5, 0x00);
 
@@ -1433,7 +1429,7 @@ public partial class FenetrePrincipale : Window
             var nom = $"{Profil.Prenom} {Profil.Nom}".Trim();
             var version = VersionApplication.Lire(typeof(FenetrePrincipale).Assembly);
 
-            var octets = FeuilleSemainePdf.Generer(semaine, nom, _brutSemaine, _netSemaine, version);
+            var octets = FeuilleSemainePdf.Generer(semaine, nom, version);
 
             var chemin = EcrireFeuille(octets, semaine);
 
@@ -1766,10 +1762,6 @@ public partial class FenetrePrincipale : Window
         AfficherTravaille(TexteTravailleSemaine, _heuresSemaine, _solidariteSemaine);
         TexteBrutSemaine.Text = Montant(tauxBrut, _majoreesSemaine);
         TexteNetSemaine.Text = Montant(tauxNet, _majoreesSemaine);
-
-        // Montants de la semaine, conserves pour l'export PDF.
-        _brutSemaine = tauxBrut is > 0 ? (decimal)_majoreesSemaine * tauxBrut.Value : null;
-        _netSemaine = tauxNet is > 0 ? (decimal)_majoreesSemaine * tauxNet.Value : null;
 
         AfficherTravaille(TexteTravailleMois, _heuresMois, _solidariteMois);
         TexteBrutMois.Text = Montant(tauxBrut, _majoreesMois);

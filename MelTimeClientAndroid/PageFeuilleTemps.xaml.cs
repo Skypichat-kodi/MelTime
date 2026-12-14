@@ -588,34 +588,10 @@ public partial class PageFeuilleTemps : ContentPage
     {
         try
         {
-            var brut = (decimal?)null;
-            var net = (decimal?)null;
-
-            try
-            {
-                var reglages = await _api.ReglagesAsync();
-                var heures = Mensualisation.Heures;
-
-                if (reglages.SalaireBrut is > 0)
-                {
-                    brut = (decimal)_semaine.HeuresMajorees * reglages.SalaireBrut.Value / (decimal)heures;
-                }
-
-                if (reglages.SalaireNet is > 0)
-                {
-                    net = (decimal)_semaine.HeuresMajorees * reglages.SalaireNet.Value / (decimal)heures;
-                }
-            }
-            catch (Exception)
-            {
-                // Sans tarifs enregistres, le PDF reste utile : il n'affiche
-                // simplement pas les montants.
-            }
-
             var nom = $"{Profil.Prenom} {Profil.Nom}".Trim();
             var version = VersionApplication.Lire();
 
-            var octets = FeuilleSemainePdf.Generer(_semaine, nom, brut, net, version);
+            var octets = FeuilleSemainePdf.Generer(_semaine, nom, version);
 
             var titre = $"MelTime semaine {_semaine.Numero}";
 
