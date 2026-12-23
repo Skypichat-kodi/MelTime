@@ -111,60 +111,6 @@
             </Grid>
         </Border>
 
-        <!-- ============================================================
-             Contrat de la semaine et message d'état
-             ============================================================ -->
-        <Grid Grid.Row="1" Margin="16,12,16,4">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="Auto" />
-                <ColumnDefinition Width="Auto" />
-                <ColumnDefinition Width="Auto" />
-                <ColumnDefinition Width="Auto" />
-                <ColumnDefinition Width="Auto" />
-                <ColumnDefinition Width="Auto" />
-                <ColumnDefinition Width="*" />
-                <ColumnDefinition Width="Auto" />
-            </Grid.ColumnDefinitions>
-
-            <TextBlock Text="Contrat :" VerticalAlignment="Center"
-                       Foreground="{StaticResource TexteSecondaire}" />
-
-            <ComboBox x:Name="ChoixContratHeures" Grid.Column="1" Width="62" Margin="8,0,0,0"
-                      SelectionChanged="Contrat_Modifie" />
-
-            <TextBlock Grid.Column="2" Text="h" VerticalAlignment="Center" Margin="6,0,10,0"
-                       Foreground="{StaticResource TexteSecondaire}" />
-
-            <ComboBox x:Name="ChoixContratMinutes" Grid.Column="3" Width="66"
-                      SelectionChanged="Contrat_Modifie" />
-
-            <TextBlock Grid.Column="4" Text="min" VerticalAlignment="Center" Margin="6,0,0,0"
-                       Foreground="{StaticResource TexteSecondaire}" />
-
-            <!-- Date d'arrivee : les semaines anterieures ne comptent pas
-                 dans le solde. -->
-            <TextBlock Grid.Column="5" x:Name="TexteDebutContrat" VerticalAlignment="Center"
-                       Margin="24,0,0,0" FontSize="12"
-                       ToolTip="Premier jour du contrat : les semaines antérieures ne comptent pas dans le solde"
-                       Foreground="{StaticResource TexteSecondaire}" />
-
-            <!-- Jours de carence des arrets maladie -->
-            <StackPanel Grid.Column="6" Orientation="Horizontal" VerticalAlignment="Center"
-                        Margin="24,0,0,0">
-                <TextBlock Text="Carence :" VerticalAlignment="Center"
-                           Foreground="{StaticResource TexteSecondaire}" />
-
-                <ComboBox x:Name="ChoixCarence" Width="150" Margin="8,0,0,0"
-                          ToolTip="Trois jours non payés au début d'un arrêt maladie"
-                          SelectionChanged="Carence_Modifiee" />
-            </StackPanel>
-
-            <!-- Message d'enregistrement, a droite de la carence : rien ne
-                 peut le recouvrir. -->
-            <TextBlock x:Name="TexteStatut" Grid.Column="7" VerticalAlignment="Center"
-                       Margin="24,0,0,0" FontSize="12"
-                       HorizontalAlignment="Right" Foreground="{StaticResource TexteSecondaire}" />
-        </Grid>
 
         <!-- ============================================================
              Bandeau d'erreur intégré (remplace les MessageBox bloquantes)
@@ -195,382 +141,7 @@
             <Grid x:Name="GrilleJours" />
         </Border>
         <!-- ============================================================
-             Salaire : deux montants saisis, et les valeurs qui en decoulent.
-
-             Toutes les cellules partagent la meme structure et la meme hauteur
-             de valeur (32 px), pour que saisies et resultats s'alignent.
-             ============================================================ -->
-        <Grid Grid.Row="5" Margin="16,0,16,10">
-
-        <Border HorizontalAlignment="Center" VerticalAlignment="Center"
-                MinHeight="82"
-                Background="{StaticResource Surface}"
-                BorderBrush="{StaticResource Bordure}"
-                BorderThickness="1"
-                CornerRadius="8"
-                Padding="20,10">
-
-            <Grid>
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="Auto" />
-                    <ColumnDefinition Width="Auto" />
-                    <ColumnDefinition Width="Auto" />
-                    <ColumnDefinition Width="Auto" />
-                    <ColumnDefinition Width="Auto" />
-                    <ColumnDefinition Width="Auto" />
-                    <ColumnDefinition Width="Auto" />
-                    <ColumnDefinition Width="Auto" />
-                    <ColumnDefinition Width="Auto" />
-                    <ColumnDefinition Width="Auto" />
-                </Grid.ColumnDefinitions>
-
-                <StackPanel Grid.Column="0" Margin="0,0,20,0">
-                    <TextBlock Text="SALAIRE BRUT" FontSize="10" FontWeight="SemiBold"
-                               HorizontalAlignment="Center"
-                               Foreground="{StaticResource TexteSecondaire}" />
-                    <Grid Height="36" Margin="0,2,0,0">
-                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center"
-                                    VerticalAlignment="Center">
-                            <TextBox x:Name="ChampSalaireBrut" Width="100" FontSize="16" Padding="6,4"
-                                     TextAlignment="Right" VerticalContentAlignment="Center"
-                                     TextChanged="ChampSalaire_TextChanged" />
-                            <TextBlock Text="€" VerticalAlignment="Center" Margin="6,0,0,0" FontSize="16"
-                                       Foreground="{StaticResource TexteSecondaire}" />
-                        </StackPanel>
-                    </Grid>
-                </StackPanel>
-
-                <Border Grid.Column="1" Width="1" Margin="0,2,20,2"
-                        Background="{StaticResource Bordure}" />
-
-                <StackPanel Grid.Column="2" Margin="0,0,20,0">
-                    <TextBlock Text="SALAIRE NET" FontSize="10" FontWeight="SemiBold"
-                               HorizontalAlignment="Center"
-                               Foreground="{StaticResource TexteSecondaire}" />
-                    <Grid Height="36" Margin="0,2,0,0">
-                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center"
-                                    VerticalAlignment="Center">
-                            <TextBox x:Name="ChampSalaireNet" Width="100" FontSize="16" Padding="6,4"
-                                     TextAlignment="Right" VerticalContentAlignment="Center"
-                                     TextChanged="ChampSalaire_TextChanged" />
-                            <TextBlock Text="€" VerticalAlignment="Center" Margin="6,0,0,0" FontSize="16"
-                                       Foreground="{StaticResource TexteSecondaire}" />
-                        </StackPanel>
-                    </Grid>
-                </StackPanel>
-
-                <Border Grid.Column="3" Width="1" Margin="0,2,20,2"
-                        Background="{StaticResource Bordure}" />
-
-                <StackPanel Grid.Column="4" Margin="0,0,20,0">
-                    <TextBlock Text="CHARGES" FontSize="10" FontWeight="SemiBold"
-                               HorizontalAlignment="Center"
-                               Foreground="{StaticResource TexteSecondaire}" />
-                    <Grid Height="36" Margin="0,2,0,0">
-                        <TextBlock x:Name="TexteCharges" Text="—" FontSize="16" FontWeight="SemiBold"
-                                   HorizontalAlignment="Center" VerticalAlignment="Center"
-                                   Foreground="{StaticResource Erreur}" />
-                    </Grid>
-                </StackPanel>
-
-                <Border Grid.Column="5" Width="1" Margin="0,2,20,2"
-                        Background="{StaticResource Bordure}" />
-
-                <StackPanel Grid.Column="6" Margin="0,0,20,0">
-                    <TextBlock Text="PRIX / HEURE BRUT" FontSize="10" FontWeight="SemiBold"
-                               HorizontalAlignment="Center"
-                               Foreground="{StaticResource TexteSecondaire}" />
-                    <Grid Height="36" Margin="0,2,0,0">
-                        <TextBlock x:Name="TextePrixBrut" Text="—" FontSize="16" FontWeight="SemiBold"
-                                   HorizontalAlignment="Center" VerticalAlignment="Center"
-                                   Foreground="{StaticResource Accent}" />
-                    </Grid>
-                </StackPanel>
-
-                <Border Grid.Column="7" Width="1" Margin="0,2,20,2"
-                        Background="{StaticResource Bordure}" />
-
-                <StackPanel Grid.Column="8" Margin="0,0,20,0">
-                    <TextBlock Text="PRIX / HEURE NET" FontSize="10" FontWeight="SemiBold"
-                               HorizontalAlignment="Center"
-                               Foreground="{StaticResource TexteSecondaire}" />
-                    <Grid Height="36" Margin="0,2,0,0">
-                        <TextBlock x:Name="TextePrixNet" Text="—" FontSize="16" FontWeight="SemiBold"
-                                   HorizontalAlignment="Center" VerticalAlignment="Center"
-                                   Foreground="{StaticResource Accent}" />
-                    </Grid>
-                </StackPanel>
-            </Grid>
-        </Border>
-
-        </Grid>
-
-        <!-- ============================================================
-             Pied : totaux et enregistrement
-
-             Les trois totaux forment un seul bloc encadre : meme taille de
-             valeur, meme structure libelle/valeur, separateurs verticaux.
-             Seule la couleur distingue le total de la semaine.
-             ============================================================ -->
-        <!-- ============================================================
-             Tableau des totaux : trois periodes comparees au seuil de 35 h
-             et au contrat, avec la difference qui en resulte. Les absences
-             sont comptees a part des heures.
-             ============================================================ -->
-        <Border Grid.Row="4" Margin="16,10,16,10"
-                Background="{StaticResource Surface}"
-                BorderBrush="{StaticResource Bordure}"
-                BorderThickness="1"
-                CornerRadius="8">
-            <Grid>
-                  <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="150" />
-                    <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="*" />
-                </Grid.ColumnDefinitions>
-                <Grid.RowDefinitions>
-                    <RowDefinition Height="Auto" />
-                    <RowDefinition Height="Auto" />
-                    <RowDefinition Height="Auto" />
-                    <RowDefinition Height="Auto" />
-                    <RowDefinition Height="Auto" />
-                    <RowDefinition Height="Auto" />
-                </Grid.RowDefinitions>
-
-                <Border Grid.Row="0" Grid.Column="0" Background="#2E2E2E" Padding="14,7">
-                    <TextBlock Text="PÉRIODE" FontSize="10" FontWeight="SemiBold"
-                               Foreground="{StaticResource TexteSecondaire}" />
-                </Border>
-                <Border Grid.Row="0" Grid.Column="1" Background="#2E2E2E" Padding="14,7"
-                        BorderBrush="{StaticResource Bordure}" BorderThickness="1,0,0,0">
-                    <TextBlock Text="H/SUP 10 %" FontSize="10" FontWeight="SemiBold"
-                               Foreground="{StaticResource TexteSecondaire}"
-                               ToolTip="Heures au-delà du contrat, majorées de 10 % jusqu'à 39 h" />
-                </Border>
-                <Border Grid.Row="0" Grid.Column="2" Background="#2E2E2E" Padding="14,7"
-                        BorderBrush="{StaticResource Bordure}" BorderThickness="1,0,0,0">
-                    <TextBlock Text="H/SUP 25 %" FontSize="10" FontWeight="SemiBold"
-                               Foreground="{StaticResource TexteSecondaire}"
-                               ToolTip="Heures au-delà de 39 h, majorées de 25 %" />
-                </Border>
-                <Border Grid.Row="0" Grid.Column="3" Background="#2E2E2E" Padding="14,7"
-                        BorderBrush="{StaticResource Bordure}" BorderThickness="1,0,0,0">
-                    <TextBlock Text="DIM. 50 %" FontSize="10" FontWeight="SemiBold"
-                               Foreground="{StaticResource TexteSecondaire}"
-                               ToolTip="Heures accomplies le dimanche, majorées de 50 %" />
-                </Border>
-                <Border Grid.Row="0" Grid.Column="4" Background="#2E2E2E" Padding="14,7"
-                        BorderBrush="{StaticResource Bordure}" BorderThickness="1,0,0,0">
-                    <TextBlock Text="MANQ." FontSize="10" FontWeight="SemiBold"
-                               Foreground="{StaticResource TexteSecondaire}"
-                               ToolTip="Heures manquantes par rapport au contrat" />
-                </Border>
-                <Border Grid.Row="0" Grid.Column="5" Background="#2E2E2E" Padding="14,7"
-                        BorderBrush="{StaticResource Bordure}" BorderThickness="1,0,0,0">
-                    <TextBlock Text="DIFF." FontSize="10" FontWeight="SemiBold"
-                               Foreground="{StaticResource TexteSecondaire}"
-                               ToolTip="Heures supplémentaires moins heures manquantes" />
-                </Border>
-                <Border Grid.Row="0" Grid.Column="6" Background="#2E2E2E" Padding="14,7"
-                        BorderBrush="{StaticResource Bordure}" BorderThickness="1,0,0,0">
-                    <TextBlock Text="TRAVAILLÉ" FontSize="10" FontWeight="SemiBold"
-                               Foreground="{StaticResource TexteSecondaire}"
-                               ToolTip="Heures effectivement travaillées sur la période" />
-                </Border>
-                <Border Grid.Row="0" Grid.Column="7" Background="#2E2E2E" Padding="14,7"
-                        BorderBrush="{StaticResource Bordure}" BorderThickness="1,0,0,0">
-                    <TextBlock Text="BRUT" FontSize="10" FontWeight="SemiBold"
-                               Foreground="{StaticResource TexteSecondaire}"
-                               ToolTip="Heures majorées multipliées par le taux horaire brut" />
-                </Border>
-                <Border Grid.Row="0" Grid.Column="8" Background="#2E2E2E" Padding="14,7"
-                        BorderBrush="{StaticResource Bordure}" BorderThickness="1,0,0,0">
-                    <TextBlock Text="NET" FontSize="10" FontWeight="SemiBold"
-                               Foreground="{StaticResource TexteSecondaire}"
-                               ToolTip="Heures majorées multipliées par le taux horaire net" />
-                </Border>
-
-                <Border Grid.Row="1" Grid.Column="0" Padding="14,6"
-                        BorderBrush="{StaticResource Bordure}" BorderThickness="0,1,0,0">
-                    <TextBlock Text="Semaine affichée" FontWeight="SemiBold" Foreground="{StaticResource Texte}" />
-                </Border>
-                <Border Grid.Row="1" Grid.Column="1" Padding="14,6"
-                        BorderBrush="{StaticResource Bordure}" BorderThickness="0,1,0,0">
-                    <TextBlock x:Name="TexteSupSemaine" Text="—" Foreground="{StaticResource Accent}" />
-                </Border>
-                <Border Grid.Row="1" Grid.Column="2" Padding="14,6"
-                        BorderBrush="{StaticResource Bordure}" BorderThickness="0,1,0,0">
-                    <TextBlock x:Name="TexteSupVingtCinqSemaine" Text="—" Foreground="{StaticResource Accent}" />
-                </Border>
-                <Border Grid.Row="1" Grid.Column="3" Padding="14,6"
-                        BorderBrush="{StaticResource Bordure}" BorderThickness="0,1,0,0">
-                    <TextBlock x:Name="TexteDimancheSemaine" Text="—" Foreground="{StaticResource Accent}" />
-                </Border>
-                <Border Grid.Row="1" Grid.Column="4" Padding="14,6"
-                        BorderBrush="{StaticResource Bordure}" BorderThickness="0,1,0,0">
-                    <TextBlock x:Name="TexteManqueSemaine" Text="—" Foreground="{StaticResource Erreur}" />
-                </Border>
-                <Border Grid.Row="1" Grid.Column="5" Padding="14,6"
-                        BorderBrush="{StaticResource Bordure}" BorderThickness="0,1,0,0">
-                    <TextBlock x:Name="TexteDiffSemaine" Text="—" FontWeight="SemiBold" />
-                </Border>
-                <Border Grid.Row="1" Grid.Column="6" Padding="14,6"
-                        BorderBrush="{StaticResource Bordure}" BorderThickness="0,1,0,0">
-                    <TextBlock x:Name="TexteTravailleSemaine" Text="—" Foreground="{StaticResource Texte}" />
-                </Border>
-                <Border Grid.Row="1" Grid.Column="7" Padding="14,6"
-                        BorderBrush="{StaticResource Bordure}" BorderThickness="0,1,0,0">
-                    <TextBlock x:Name="TexteBrutSemaine" Text="—" Foreground="{StaticResource Texte}" />
-                </Border>
-                <Border Grid.Row="1" Grid.Column="8" Padding="14,6"
-                        BorderBrush="{StaticResource Bordure}" BorderThickness="0,1,0,0">
-                    <TextBlock x:Name="TexteNetSemaine" Text="—" Foreground="{StaticResource Texte}" />
-                </Border>
-
-                <Border Grid.Row="2" Grid.Column="0" Padding="14,6"
-                        BorderBrush="{StaticResource Bordure}" BorderThickness="0,1,0,0">
-                    <TextBlock Text="Mois en cours" FontWeight="SemiBold" Foreground="{StaticResource Texte}" />
-                </Border>
-                <Border Grid.Row="2" Grid.Column="1" Padding="14,6"
-                        BorderBrush="{StaticResource Bordure}" BorderThickness="0,1,0,0">
-                    <TextBlock x:Name="TexteSupMois" Text="—" Foreground="{StaticResource Accent}" />
-                </Border>
-                <Border Grid.Row="2" Grid.Column="2" Padding="14,6"
-                        BorderBrush="{StaticResource Bordure}" BorderThickness="0,1,0,0">
-                    <TextBlock x:Name="TexteSupVingtCinqMois" Text="—" Foreground="{StaticResource Accent}" />
-                </Border>
-                <Border Grid.Row="2" Grid.Column="3" Padding="14,6"
-                        BorderBrush="{StaticResource Bordure}" BorderThickness="0,1,0,0">
-                    <TextBlock x:Name="TexteDimancheMois" Text="—" Foreground="{StaticResource Accent}" />
-                </Border>
-                <Border Grid.Row="2" Grid.Column="4" Padding="14,6"
-                        BorderBrush="{StaticResource Bordure}" BorderThickness="0,1,0,0">
-                    <TextBlock x:Name="TexteManqueMois" Text="—" Foreground="{StaticResource Erreur}" />
-                </Border>
-                <Border Grid.Row="2" Grid.Column="5" Padding="14,6"
-                        BorderBrush="{StaticResource Bordure}" BorderThickness="0,1,0,0">
-                    <TextBlock x:Name="TexteDiffMois" Text="—" FontWeight="SemiBold" />
-                </Border>
-                <Border Grid.Row="2" Grid.Column="6" Padding="14,6"
-                        BorderBrush="{StaticResource Bordure}" BorderThickness="0,1,0,0">
-                    <TextBlock x:Name="TexteTravailleMois" Text="—" Foreground="{StaticResource Texte}" />
-                </Border>
-                <Border Grid.Row="2" Grid.Column="7" Padding="14,6"
-                        BorderBrush="{StaticResource Bordure}" BorderThickness="0,1,0,0">
-                    <TextBlock x:Name="TexteBrutMois" Text="—" Foreground="{StaticResource Texte}" />
-                </Border>
-                <Border Grid.Row="2" Grid.Column="8" Padding="14,6"
-                        BorderBrush="{StaticResource Bordure}" BorderThickness="0,1,0,0">
-                    <TextBlock x:Name="TexteNetMois" Text="—" Foreground="{StaticResource Texte}" />
-                </Border>
-
-                <Border Grid.Row="3" Grid.Column="0" Padding="14,6"
-                        BorderBrush="{StaticResource Bordure}" BorderThickness="0,1,0,0">
-                    <TextBlock Text="Année · 52 sem." FontWeight="SemiBold" Foreground="{StaticResource Texte}" />
-                </Border>
-                <Border Grid.Row="3" Grid.Column="1" Padding="14,6"
-                        BorderBrush="{StaticResource Bordure}" BorderThickness="0,1,0,0">
-                    <TextBlock x:Name="TexteSupAn" Text="—" Foreground="{StaticResource Accent}"
-                               ToolTip="Heures au-delà du contrat, majorées de 10 %, sur les 52 dernières semaines" />
-                </Border>
-                <Border Grid.Row="3" Grid.Column="2" Padding="14,6"
-                        BorderBrush="{StaticResource Bordure}" BorderThickness="0,1,0,0">
-                    <TextBlock x:Name="TexteSupVingtCinqAn" Text="—" Foreground="{StaticResource Accent}"
-                               ToolTip="Heures au-delà de 39 h, majorées de 25 %, sur les 52 dernières semaines" />
-                </Border>
-                <Border Grid.Row="3" Grid.Column="3" Padding="14,6"
-                        BorderBrush="{StaticResource Bordure}" BorderThickness="0,1,0,0">
-                    <TextBlock x:Name="TexteDimancheAn" Text="—" Foreground="{StaticResource Accent}"
-                               ToolTip="Heures du dimanche majorées de 50 %, sur les 52 dernières semaines" />
-                </Border>
-                <Border Grid.Row="3" Grid.Column="4" Padding="14,6"
-                        BorderBrush="{StaticResource Bordure}" BorderThickness="0,1,0,0">
-                    <TextBlock x:Name="TexteManqueAn" Text="—" Foreground="{StaticResource Erreur}"
-                               ToolTip="Heures manquantes par rapport au contrat, sur les 52 dernières semaines" />
-                </Border>
-                <Border Grid.Row="3" Grid.Column="5" Padding="14,6"
-                        BorderBrush="{StaticResource Bordure}" BorderThickness="0,1,0,0">
-                    <TextBlock x:Name="TexteDiffAn" Text="—" FontWeight="SemiBold" />
-                </Border>
-                <Border Grid.Row="3" Grid.Column="6" Padding="14,6"
-                        BorderBrush="{StaticResource Bordure}" BorderThickness="0,1,0,0">
-                    <TextBlock x:Name="TexteTravailleAn" Text="—" Foreground="{StaticResource Texte}" />
-                </Border>
-                <Border Grid.Row="3" Grid.Column="7" Padding="14,6"
-                        BorderBrush="{StaticResource Bordure}" BorderThickness="0,1,0,0">
-                    <TextBlock x:Name="TexteBrutAn" Text="—" Foreground="{StaticResource Texte}" />
-                </Border>
-                <Border Grid.Row="3" Grid.Column="8" Padding="14,6"
-                        BorderBrush="{StaticResource Bordure}" BorderThickness="0,1,0,0">
-                    <TextBlock x:Name="TexteNetAn" Text="—" Foreground="{StaticResource Texte}" />
-                </Border>
-
-                <Border Grid.Row="4" Grid.Column="4" Background="#242424"
-                        BorderBrush="{StaticResource Bordure}" BorderThickness="0,1,0,0" />
-                <Border Grid.Row="4" Grid.Column="5" Background="#242424"
-                        BorderBrush="{StaticResource Bordure}" BorderThickness="0,1,0,0" />
-
-                <Border Grid.Row="4" Grid.Column="0" Padding="14,6" Background="#242424"
-                        BorderBrush="{StaticResource Bordure}" BorderThickness="0,1,0,0">
-                    <TextBlock Text="Congés payés" Foreground="{StaticResource TexteSecondaire}" />
-                </Border>
-                <Border Grid.Row="4" Grid.Column="1" Padding="14,6" Background="#242424"
-                        BorderBrush="{StaticResource Bordure}" BorderThickness="0,1,0,0">
-                    <TextBlock x:Name="TexteConges" Text="—" Foreground="{StaticResource Texte}"
-                               ToolTip="Jours de congés payés pris sur les 25 acquis" />
-                </Border>
-                <Border Grid.Row="4" Grid.Column="2" Background="#242424"
-                        BorderBrush="{StaticResource Bordure}" BorderThickness="0,1,0,0" />
-                <Border Grid.Row="4" Grid.Column="3" Background="#242424"
-                        BorderBrush="{StaticResource Bordure}" BorderThickness="0,1,0,0" />
-                <Border Grid.Row="4" Grid.Column="4" Background="#242424"
-                        BorderBrush="{StaticResource Bordure}" BorderThickness="0,1,0,0" />
-                <Border Grid.Row="4" Grid.Column="5" Background="#242424"
-                        BorderBrush="{StaticResource Bordure}" BorderThickness="0,1,0,0" />
-                <Border Grid.Row="4" Grid.Column="6" Background="#242424"
-                        BorderBrush="{StaticResource Bordure}" BorderThickness="0,1,0,0" />
-                <Border Grid.Row="4" Grid.Column="7" Background="#242424"
-                        BorderBrush="{StaticResource Bordure}" BorderThickness="0,1,0,0" />
-                <Border Grid.Row="4" Grid.Column="8" Background="#242424"
-                        BorderBrush="{StaticResource Bordure}" BorderThickness="0,1,0,0" />
-
-                <Border Grid.Row="5" Grid.Column="0" Padding="14,6" Background="#242424">
-                    <TextBlock Text="Arrêt maladie" Foreground="{StaticResource TexteSecondaire}" />
-                </Border>
-                <Border Grid.Row="5" Grid.Column="1" Padding="14,6" Background="#242424">
-                    <TextBlock x:Name="TexteMaladie" Text="—" Foreground="{StaticResource Erreur}"
-                               ToolTip="Jours d'arrêt maladie sur les 52 dernières semaines" />
-                </Border>
-                <Border Grid.Row="5" Grid.Column="2" Background="#242424" />
-                <Border Grid.Row="5" Grid.Column="3" Background="#242424" />
-                <Border Grid.Row="5" Grid.Column="4" Background="#242424" />
-                <Border Grid.Row="5" Grid.Column="5" Background="#242424" />
-                <Border Grid.Row="5" Grid.Column="6" Background="#242424" />
-                <Border Grid.Row="5" Grid.Column="7" Background="#242424" />
-                <Border Grid.Row="5" Grid.Column="8" Background="#242424" />
-
-                <!-- Salaire moyen mensuel : le montant annuel reparti sur douze mois -->
-                <Border Grid.Row="6" Grid.ColumnSpan="9" Padding="14,8">
-                    <TextBlock HorizontalAlignment="Right" FontSize="15" FontWeight="SemiBold"
-                               Foreground="{StaticResource TexteSecondaire}"
-                               ToolTip="Montant de l'année divisé par douze, brut et net">
-                        <Run Text="Salaire mensuel : " />
-                        <Run x:Name="RunSalaireBrut" />
-                        <Run x:Name="RunSalaireNet"
-                             Foreground="{StaticResource Accent}" FontWeight="Bold" />
-                    </TextBlock>
-                </Border>
-            </Grid>
-        </Border>
-
-        <!-- ============================================================
-             Boutons d'action, sous les totaux
+             Boutons d'action, comme sur Android
              ============================================================ -->
         <Grid Grid.Row="6" Margin="16,0,16,16">
             <Grid.ColumnDefinitions>
@@ -579,17 +150,40 @@
                 <ColumnDefinition Width="Auto" />
                 <ColumnDefinition Width="Auto" />
                 <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
 
-            <!-- Version, discrete dans le coin inferieur gauche. -->
-            <TextBlock x:Name="TexteVersion"
-                       VerticalAlignment="Center" FontSize="11"
-                       Foreground="{StaticResource TexteSecondaire}"
-                       ToolTip="Version issue de Git" />
+            <!-- Version et message d'etat, discrets dans le coin inferieur gauche. -->
+            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                <TextBlock x:Name="TexteVersion" VerticalAlignment="Center" FontSize="11"
+                           Foreground="{StaticResource TexteSecondaire}"
+                           ToolTip="Version issue de Git" />
+                <TextBlock x:Name="TexteStatut" Margin="16,0,0,0" VerticalAlignment="Center"
+                           FontSize="12" Foreground="{StaticResource TexteSecondaire}" />
+            </StackPanel>
+
+            <Button x:Name="BoutonContrat" Grid.Column="1" Content="Mon contrat"
+                    Style="{StaticResource BoutonSecondaire}" Width="130" Height="38" Margin="0,0,10,0"
+                    VerticalAlignment="Center" Click="BoutonContrat_Click" />
+
+            <Button x:Name="BoutonHorairesDefaut" Grid.Column="2" Content="Cal/défaut"
+                    Style="{StaticResource BoutonSecondaire}" Width="110" Height="38" Margin="0,0,10,0"
+                    VerticalAlignment="Center" Click="BoutonHorairesDefaut_Click"
+                    ToolTip="Calendriers par défaut" />
+
+            <Button x:Name="BoutonSalaire" Grid.Column="3" Content="Mon salaire"
+                    Style="{StaticResource BoutonSecondaire}" Width="130" Height="38" Margin="0,0,10,0"
+                    VerticalAlignment="Center" Click="BoutonSalaire_Click" />
+
+            <Button x:Name="BoutonStats" Grid.Column="4" Content="Statistiques"
+                    Style="{StaticResource BoutonSecondaire}" Width="130" Height="38" Margin="0,0,10,0"
+                    VerticalAlignment="Center" Click="BoutonStats_Click" />
 
             <!-- Imprimante dessinee en vectoriel : un emoji ignorerait la
                  couleur demandee. Le bouton exporte la semaine affichee. -->
-            <Button x:Name="BoutonImprimer" Grid.Column="1"
+            <Button x:Name="BoutonImprimer" Grid.Column="5"
                     Style="{StaticResource BoutonSecondaire}" Width="48" Height="38" Margin="0,0,10,0"
                     VerticalAlignment="Center" Click="BoutonImprimer_Click"
                     ToolTip="Ouvrir la semaine affichée en PDF">
@@ -599,16 +193,12 @@
                 </Viewbox>
             </Button>
 
-            <Button x:Name="BoutonHorairesDefaut" Grid.Column="2" Content="Calendriers par défaut"
-                    Style="{StaticResource BoutonSecondaire}" Width="210" Height="38" Margin="0,0,10,0"
-                    VerticalAlignment="Center" Click="BoutonHorairesDefaut_Click" />
-
-            <Button x:Name="BoutonActualiser" Grid.Column="3" Content="Recharger"
-                    Style="{StaticResource BoutonAccent}" Width="150" Height="38" Margin="0,0,10,0"
+            <Button x:Name="BoutonActualiser" Grid.Column="6" Content="Recharger"
+                    Style="{StaticResource BoutonAccent}" Width="120" Height="38" Margin="0,0,10,0"
                     VerticalAlignment="Center" Click="BoutonActualiser_Click" />
 
-            <Button x:Name="BoutonEnregistrer" Grid.Column="4" Content="Enregistrer"
-                    Style="{StaticResource BoutonAccent}" Width="150" Height="38"
+            <Button x:Name="BoutonEnregistrer" Grid.Column="7" Content="Enregistrer"
+                    Style="{StaticResource BoutonAccent}" Width="130" Height="38"
                     VerticalAlignment="Center" IsEnabled="False" Click="BoutonEnregistrer_Click" />
         </Grid>
     </Grid>

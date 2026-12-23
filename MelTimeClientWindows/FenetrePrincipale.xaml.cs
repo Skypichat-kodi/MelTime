@@ -63,39 +63,6 @@ public partial class FenetrePrincipale : Window
     /// <summary>Total de la semaine, sous la colonne « Travaille ».</summary>
     private TextBlock _totalTravaille = null!;
 
-    /// <summary>Heures de chaque periode, pour le precalcul des salaires.</summary>
-    private TimeSpan _heuresSemaine;
-    private TimeSpan _heuresMois;
-    private TimeSpan _heuresAnnee;
-
-    // Equivalent en heures non majorees : les majorations des heures
-    // supplementaires et du dimanche y sont deja integrees. C'est cette
-    // quantite qui produit les salaires affiches.
-    private double _majoreesSemaine;
-    private double _majoreesMois;
-    private double _majoreesAnnee;
-
-    // Heures de solidarite comprises dans chaque periode : elles sont
-    // travaillees, donc affichees, mais retirees des salaires.
-    private TimeSpan _solidariteSemaine;
-    private TimeSpan _solidariteMois;
-    private TimeSpan _solidariteAnnee;
-
-    // Heures de ferie chome : payees, mais pas travaillees.
-    private TimeSpan _ferieSemaine;
-    private TimeSpan _ferieMois;
-    private TimeSpan _ferieAnnee;
-
-    // Heures de conge paye : payees, mais pas travaillees.
-    private TimeSpan _congeSemaine;
-    private TimeSpan _congeMois;
-    private TimeSpan _congeAnnee;
-
-    // Heures d'arret maladie pris en charge : payees, mais pas travaillees.
-    private TimeSpan _maladieSemaine;
-    private TimeSpan _maladieMois;
-    private TimeSpan _maladieAnnee;
-
     /// <summary>Couleur de la solidarite, partagee avec la pastille de la colonne DIF.</summary>
     private static readonly Color CouleurSolidarite = Color.FromRgb(0xFF, 0xA5, 0x00);
 
@@ -132,9 +99,6 @@ public partial class FenetrePrincipale : Window
     private bool _retourALaConnexion;
 
     /// <summary>Reglages personnels : salaires, et drapeau pour eviter les enregistrements en boucle.</summary>
-    private ReglagesApi _reglages = new();
-    private bool _chargementReglages;
-    private bool _salairesModifies;
 
     public FenetrePrincipale(ClientApi api, SessionLocale session, Client profil)
     {
@@ -151,10 +115,6 @@ public partial class FenetrePrincipale : Window
         // Meme source que le serveur : la version inscrite dans l'assembly.
         TexteVersion.Text = $"version {VersionApplication.Lire(typeof(FenetrePrincipale).Assembly)}";
 
-        TexteDebutContrat.Text = profil.DebutContrat is { } debut
-            ? $"Début : {debut:dd/MM/yyyy}"
-            : "Début : non renseigné";
-
         SourceInitialized += (_, _) =>
         {
             ThemeSombre.Appliquer(this);
@@ -162,12 +122,10 @@ public partial class FenetrePrincipale : Window
         };
 
         ConstruireGrille();
-        RemplirContrat();
 
         Loaded += async (_, _) =>
         {
             await ChargerSemaineCouranteAsync();
-            await ChargerReglagesAsync();
             await AccueillirAsync();
         };
 
@@ -237,14 +195,15 @@ public partial class FenetrePrincipale : Window
 
             Dialogue.Informer(this,
                 "Bienvenue dans MelTime",
-                "Commencez par vos salaires, dans la zone « Tarifs horaires » ci-dessous. "
-                + "Les montants brut et net servent à calculer ce que vous gagnez, "
-                + "sur la semaine comme sur l'année." + Environment.NewLine + Environment.NewLine
+                "Commencez par vos salaires : les montants brut et net servent à calculer "
+                + "ce que vous gagnez, sur la semaine comme sur l'année." + Environment.NewLine + Environment.NewLine
                 + "Ils restent sur votre compte et ne sont visibles par personne d'autre.");
 
-            ChampSalaireBrut.Focus();
+            await OuvrirSalaireAsync();
 
-            return false;
+            // Les salaires sont peut-etre desormais renseignes : l'accueil
+            // peut alors proposer les calendriers.
+            return SalaireComplet(await _api.ReglagesAsync());
         }
         catch (Exception)
         {
@@ -320,9 +279,15 @@ public partial class FenetrePrincipale : Window
         }
     }
 
+    /// <summary>
+    /// Contrat de la semaine affichee, ou, a defaut, celui de la fiche client.
+    /// Le contrat ne sert qu'a mesurer le manque : il n'entre dans aucun autre
+    /// calcul.
+    /// </summary>
     private int ContratMinutes =>
-        (ChoixContratHeures.SelectedItem is int heures ? heures : 35) * 60
-        + (ChoixContratMinutes.SelectedItem is int minutes ? minutes : 0);
+        _semaine.ContratHebdomadaireMinutes > 0
+            ? _semaine.ContratHebdomadaireMinutes
+            : _contratFiche;
 
     // ------------------------------------------------------------------
     // Construction de la grille
@@ -628,23 +593,6 @@ public partial class FenetrePrincipale : Window
         };
     }
 
-    private void RemplirContrat()
-    {
-        _suspendu = true;
-
-        for (var heures = 0; heures <= 60; heures++)
-        {
-            ChoixContratHeures.Items.Add(heures);
-        }
-
-        for (var minutes = 0; minutes <= 59; minutes++)
-        {
-            ChoixContratMinutes.Items.Add(minutes);
-        }
-
-        _suspendu = false;
-    }
-
     private void RemplirAnnees(int anneeCourante)
     {
         for (var annee = anneeCourante - 3; annee <= anneeCourante + 1; annee++)
@@ -692,7 +640,6 @@ public partial class FenetrePrincipale : Window
 
             _semaine = await _api.ChargerSemaineAsync(anneeIso, numero);
             AfficherSemaine();
-            await ChargerTotalMoisAsync();
         }
         catch (UnauthorizedAccessException)
         {
@@ -758,9 +705,6 @@ public partial class FenetrePrincipale : Window
                     ? Palette("Erreur")
                     : conge ? Palette("Accent") : Palette("Texte");
             }
-
-            ChoixContratHeures.SelectedItem = Math.Clamp(_semaine.ContratHebdomadaireMinutes / 60, 0, 60);
-            ChoixContratMinutes.SelectedItem = Math.Clamp(_semaine.ContratHebdomadaireMinutes % 60, 0, 59);
 
             SynchroniserNavigation();
         }
@@ -843,57 +787,6 @@ public partial class FenetrePrincipale : Window
     /// <summary>Convertit la semaine recue du service en modele de calcul.</summary>
     private static SemaineTravail SemaineApiVersModele(SemaineApi semaine) => semaine.VersModele();
 
-    private async Task ChargerTotalMoisAsync()
-    {
-        // Le mois civil en cours, et non celui de la semaine consultee :
-        // c'est la reference dont on a besoin au quotidien.
-        var aujourdhui = DateTime.Today;
-
-        try
-        {
-            var total = await _api.TotalMoisAsync(aujourdhui.Year, aujourdhui.Month);
-
-            TexteSupMois.Text = total.SupDix;
-            TexteSupVingtCinqMois.Text = total.SupVingtCinq;
-            TexteDimancheMois.Text = total.Dimanche;
-            TexteManqueMois.Text = total.Manquantes;
-            // La difference se lit avec les colonnes : ce sont les trois
-            // tranches majorees qui la composent, pas le depassement de 35 h.
-            AfficherDifference(
-                TexteDiffMois,
-                EnDuree(total.SupDix) + EnDuree(total.SupVingtCinq) + EnDuree(total.Dimanche),
-                EnDuree(total.Manquantes));
-
-            _heuresMois = EnDuree(total.TotalTravaille);
-            _majoreesMois = EnNombre(total.HeuresMajorees);
-            _solidariteMois = EnDuree(total.Solidarite);
-            _ferieMois = EnDuree(total.Ferie);
-            _congeMois = EnDuree(total.CongePaye);
-            _maladieMois = EnDuree(total.MaladiePayee);
-            AfficherSalairesPeriodes();
-        }
-        catch (Exception)
-        {
-            // Le total mensuel est une information annexe : son echec ne doit
-            // pas empecher la feuille de temps de s'afficher.
-            TexteSupMois.Text = "—";
-            TexteSupVingtCinqMois.Text = "—";
-            TexteDimancheMois.Text = "—";
-            TexteManqueMois.Text = "—";
-        }
-
-        await ChargerSoldeAsync();
-    }
-
-    /// <summary>
-    /// Difference entre heures supplementaires et heures manquantes.
-    /// Positive, il reste des heures a recuperer ; negative, il en manque.
-    /// </summary>
-    private void AfficherDifference(TextBlock cible, string supplementaires, string manquantes)
-    {
-        AfficherDifference(cible, EnDuree(supplementaires), EnDuree(manquantes));
-    }
-
     private void AfficherDifference(TextBlock cible, TimeSpan supplementaires, TimeSpan manquantes)
     {
         var difference = supplementaires - manquantes;
@@ -929,48 +822,6 @@ public partial class FenetrePrincipale : Window
 
         var duree = new TimeSpan(heures, minutes, 0);
         return negatif ? duree.Negate() : duree;
-    }
-
-    /// <summary>
-    /// Bilan des 52 dernieres semaines. Il ne depend pas de la semaine
-    /// affichee : c'est un compteur glissant, propre au client.
-    /// </summary>
-    private async Task ChargerSoldeAsync()
-    {
-        try
-        {
-            var solde = await _api.SoldeAsync();
-
-            TexteSupAn.Text = solde.SupDix;
-            TexteSupVingtCinqAn.Text = solde.SupVingtCinq;
-            TexteDimancheAn.Text = solde.Dimanche;
-            TexteManqueAn.Text = solde.Manquantes;
-
-            TexteConges.Text = $"Congés {solde.CongesPris}/{solde.CongesAcquis}";
-            TexteMaladie.Text = $"Maladie {solde.JoursMaladie} j";
-
-            AfficherDifference(
-                TexteDiffAn,
-                EnDuree(solde.SupDix) + EnDuree(solde.SupVingtCinq) + EnDuree(solde.Dimanche),
-                EnDuree(solde.Manquantes));
-
-            _heuresAnnee = EnDuree(solde.TotalTravaille);
-            _majoreesAnnee = EnNombre(solde.HeuresMajorees);
-            _solidariteAnnee = EnDuree(solde.Solidarite);
-            _ferieAnnee = EnDuree(solde.Ferie);
-            _congeAnnee = EnDuree(solde.CongePaye);
-            _maladieAnnee = EnDuree(solde.MaladiePayee);
-            AfficherSalairesPeriodes();
-        }
-        catch (Exception)
-        {
-            TexteSupAn.Text = "—";
-            TexteSupVingtCinqAn.Text = "—";
-            TexteDimancheAn.Text = "—";
-            TexteManqueAn.Text = "—";
-            TexteConges.Text = "—";
-            TexteMaladie.Text = "—";
-        }
     }
 
     /// <summary>
@@ -1032,35 +883,7 @@ public partial class FenetrePrincipale : Window
 
         var modele = ConstruireModele();
 
-        // Bilan de la semaine affichee : au-dela de 35 h, puis ce qui manque
-        // par rapport au contrat de cette semaine.
-        var contrat = TimeSpan.FromMinutes(modele.ContratHebdomadaireMinutes);
-
-        var manque = modele.TotalTravaille < contrat ? contrat - modele.TotalTravaille : TimeSpan.Zero;
-
-        // Les trois tranches majorees, telles qu'elles sont payees.
-        var detail = modele.Detail;
-
-        TexteSupSemaine.Text = Durees.Formater(detail.DureeDix);
-        TexteSupVingtCinqSemaine.Text = Durees.Formater(detail.DureeVingtCinq);
-        TexteDimancheSemaine.Text = Durees.Formater(detail.DureeDimanche);
-
-        TexteManqueSemaine.Text = Durees.Formater(manque);
-
-        // La difference compare ce qui est majore a ce qui manque.
-        var majoreesSemaine = detail.DureeDix + detail.DureeVingtCinq + detail.DureeDimanche;
-
-        AfficherDifference(TexteDiffSemaine, majoreesSemaine, manque);
-
         _totalTravaille.Text = Durees.Formater(modele.TotalTravaille);
-
-        _heuresSemaine = modele.TotalTravaille;
-        _majoreesSemaine = modele.HeuresMajorees;
-        _solidariteSemaine = modele.TotalSolidarite;
-        _ferieSemaine = modele.TotalFeriePaye;
-        _congeSemaine = modele.TotalCongePaye;
-        _maladieSemaine = modele.TotalMaladiePayee;
-        AfficherSalairesPeriodes();
 
         for (var jour = 0; jour < 7; jour++)
         {
@@ -1359,7 +1182,7 @@ public partial class FenetrePrincipale : Window
     /// </summary>
     private void MettreAJourEtatModifie()
     {
-        var enAttente = _modifie || _salairesModifies;
+        var enAttente = _modifie;
 
         BoutonEnregistrer.IsEnabled = enAttente && _coherent && !_suspendu;
         Title = enAttente
@@ -1380,44 +1203,6 @@ public partial class FenetrePrincipale : Window
 
         MettreAJourTotaux();
         MarquerModifie(true);
-    }
-
-    private void Contrat_Modifie(object sender, SelectionChangedEventArgs e)
-    {
-        if (_suspendu)
-        {
-            return;
-        }
-
-        MettreAJourTotaux();
-        MarquerModifie(true);
-
-        // Le contrat vaut aussi pour les semaines a venir : on le reporte sur
-        // la fiche client, sans quoi il faudrait le ressaisir chaque mois.
-        _ = EnregistrerContratAuProfilAsync();
-    }
-
-    /// <summary>
-    /// Reporte le contrat sur la fiche client. Les semaines deja enregistrees
-    /// gardent le leur : seul l'avenir est concerne.
-    /// </summary>
-    private async Task EnregistrerContratAuProfilAsync()
-    {
-        try
-        {
-            var debut = Profil.DebutContrat?.ToString(SemaineApi.FormatDate, CultureInfo.InvariantCulture);
-
-            await _api.EnregistrerProfilAsync(debut, ContratMinutes);
-
-            _contratFiche = ContratMinutes;
-
-            CalculerPrixHeure();
-            AfficherSalairesPeriodes();
-        }
-        catch (Exception ex)
-        {
-            AfficherBandeau("Contrat non reporté sur la fiche : " + ex.Message);
-        }
     }
 
     private void EffacerJour(int jour)
@@ -1543,6 +1328,61 @@ public partial class FenetrePrincipale : Window
         }
     }
 
+    /// <summary>Ouvre la fenetre des salaires et retourne quand elle est fermee.</summary>
+    private Task OuvrirSalaireAsync()
+    {
+        var fenetre = new FenetreSalaire(_api) { Owner = this };
+        fenetre.ShowDialog();
+        return Task.CompletedTask;
+    }
+
+    /// <summary>
+    /// Ouvre « Mon contrat ». Le contrat retenu vaut pour les semaines a
+    /// venir ; si la semaine affichee n'a pas de modifications en attente, on
+    /// la relit pour que la carence et la date de debut s'appliquent a l'ecran.
+    /// </summary>
+    private async void BoutonContrat_Click(object sender, RoutedEventArgs e)
+    {
+        var fenetre = new FenetreContrat(_api, Profil) { Owner = this };
+        fenetre.ShowDialog();
+
+        if (!fenetre.Enregistre)
+        {
+            return;
+        }
+
+        Profil.ContratHebdomadaireMinutes = fenetre.ContratMinutes;
+        Profil.DebutContrat = fenetre.DebutContrat;
+        _contratFiche = fenetre.ContratMinutes;
+
+        _semaine.ContratHebdomadaireMinutes = fenetre.ContratMinutes;
+        MettreAJourTotaux();
+
+        if (!_modifie)
+        {
+            await ChargerSemaineAsync(_semaine.AnneeIso, _semaine.Numero);
+        }
+    }
+
+    private void BoutonSalaire_Click(object sender, RoutedEventArgs e)
+    {
+        _ = OuvrirSalaireAsync();
+    }
+
+    /// <summary>
+    /// Ouvre « Statistiques » sur la semaine affichee. Le document est
+    /// construit depuis le modele en cours : il reflete aussi une saisie non
+    /// encore enregistree.
+    /// </summary>
+    private void BoutonStats_Click(object sender, RoutedEventArgs e)
+    {
+        var modele = ConstruireModele();
+        var semaine = SemaineApi.Depuis(modele, Profil.Pays);
+
+        var fenetre = new FenetreStatistiques(_api, semaine) { Owner = this };
+        fenetre.ShowDialog();
+    }
+
     private async void BoutonHorairesDefaut_Click(object sender, RoutedEventArgs e)
     {
         // Les horaires sont propres au client connecte : le modele enregistre
@@ -1624,21 +1464,14 @@ public partial class FenetrePrincipale : Window
                 _semaine = await _api.EnregistrerSemaineAsync(SemaineApi.Depuis(modele));
 
                 AfficherSemaine();
-                await ChargerTotalMoisAsync();
-            }
-
-            if (_salairesModifies)
-            {
-                await EnregistrerSalairesAsync();
             }
 
             MarquerModifie(false);
 
-            // La confirmation s'affiche en haut, dans la barre d'etat :
-            // inutile d'en ajouter une seconde a cote du panneau.
+            // La confirmation s'affiche en bas, dans la barre d'etat.
             TexteStatut.Text = semaineEnregistree
                 ? $"Enregistré — semaine {_semaine.Numero}."
-                : "Salaires enregistrés.";
+                : "Rien à enregistrer.";
 
             // Les salaires sont peut-etre ceux qui manquaient a l'accueil :
             // c'est le moment de proposer les calendriers.
@@ -1657,293 +1490,7 @@ public partial class FenetrePrincipale : Window
     }
 
     // ------------------------------------------------------------------
-    // Salaire et prix de l'heure
-    // ------------------------------------------------------------------
-
-    /// <summary>Remplit la liste des modes de carence, une seule fois.</summary>
-    private void RemplirChoixCarence()
-    {
-        if (ChoixCarence.Items.Count > 0)
-        {
-            return;
-        }
-
-        ChoixCarence.Items.Add("Jamais");
-        ChoixCarence.Items.Add("À chaque arrêt");
-        ChoixCarence.Items.Add("Une fois par an");
-    }
-
-    /// <summary>
-    /// Enregistre le mode de carence des qu'il change : il conditionne le
-    /// calcul des arrets maladie cote service.
-    /// </summary>
-    private async void Carence_Modifiee(object sender, SelectionChangedEventArgs e)
-    {
-        if (_chargementReglages)
-        {
-            return;
-        }
-
-        _reglages.Carence = ChoixCarence.SelectedIndex switch
-        {
-            0 => CarenceMaladie.Jamais,
-            2 => CarenceMaladie.UneFoisParAn,
-            _ => CarenceMaladie.Toujours
-        };
-
-        try
-        {
-            _reglages = await _api.EnregistrerReglagesAsync(_reglages);
-
-            // On relit ce que le serveur a retenu : s'il renvoie autre chose
-            // que le choix affiche, c'est l'enregistrement qui est en cause.
-            var relu = await _api.ReglagesAsync();
-
-            if (relu.Carence != _reglages.Carence)
-            {
-                AfficherBandeau($"Le serveur a retenu « {relu.Carence} » au lieu de « {_reglages.Carence} ».");
-            }
-
-            _reglages = relu;
-            TexteStatut.Text = $"Carence enregistrée : {relu.Carence}.";
-
-            await ChargerSemaineAsync(_semaine.AnneeIso, _semaine.Numero);
-            await ChargerTotalMoisAsync();
-            await ChargerSoldeAsync();
-        }
-        catch (Exception ex)
-        {
-            AfficherBandeau("Carence non enregistrée : " + ex.Message);
-        }
-    }
-
-    private async Task ChargerReglagesAsync()
-    {
-        try
-        {
-            _chargementReglages = true;
-
-            _reglages = await _api.ReglagesAsync();
-
-            ChampSalaireBrut.Text = FormaterMontant(_reglages.SalaireBrut);
-            ChampSalaireNet.Text = FormaterMontant(_reglages.SalaireNet);
-
-            RemplirChoixCarence();
-            ChoixCarence.SelectedIndex = (int)_reglages.Carence switch
-            {
-                0 => 0,
-                2 => 2,
-                _ => 1
-            };
-        }
-        catch (Exception)
-        {
-            // Les salaires sont une commodite : leur absence n'empeche rien.
-        }
-        finally
-        {
-            _chargementReglages = false;
-            CalculerPrixHeure();
-        }
-    }
-
-    /// <summary>Envoie les salaires saisis au service.</summary>
-    private async Task EnregistrerSalairesAsync()
-    {
-        // La carence fait partie des memes reglages : la conserver, sinon
-        // l'enregistrement des salaires la remettrait a sa valeur par defaut.
-        _reglages.SalaireBrut = LireMontant(ChampSalaireBrut.Text);
-        _reglages.SalaireNet = LireMontant(ChampSalaireNet.Text);
-
-        await _api.EnregistrerReglagesAsync(_reglages);
-
-        _salairesModifies = false;
-    }
-
-    /// <summary>
-    /// Toute frappe dans un salaire rend le bouton Enregistrer actif.
-    /// Rien ne part sur le serveur sans que l'utilisateur l'ait decide.
-    /// </summary>
-    private void ChampSalaire_TextChanged(object sender, TextChangedEventArgs e)
-    {
-        CalculerPrixHeure();
-
-        if (_chargementReglages || _suspendu)
-        {
-            return;
-        }
-
-        if (!_salairesModifies)
-        {
-            _salairesModifies = true;
-            MettreAJourEtatModifie();
-        }
-    }
-
-    /// <summary>
-    /// Prix de l'heure = salaire mensuel divise par les heures mensualisees
-    /// legales, soit 151,67 h (35 x 52 / 12). Le contrat du client est
-    /// informatif : il n entre pas dans ce calcul. Ce prix reste stable
-    /// d un mois a l autre, comme sur un bulletin de paie.
-    /// </summary>
-    private void CalculerPrixHeure()
-    {
-        // Reference legale de 151,67 h, independante du contrat du client.
-        var heuresMensuelles = Mensualisation.Heures;
-        var brut = LireMontant(ChampSalaireBrut.Text);
-        var net = LireMontant(ChampSalaireNet.Text);
-
-        if (heuresMensuelles <= 0)
-        {
-            TextePrixBrut.Text = "—";
-            TextePrixNet.Text = "—";
-            TexteCharges.Text = "—";
-            return;
-        }
-
-        TextePrixBrut.Text = brut is > 0
-            ? $"{(decimal)(brut.Value / (decimal)heuresMensuelles):N2} €"
-            : "—";
-
-        TextePrixNet.Text = net is > 0
-            ? $"{(decimal)(net.Value / (decimal)heuresMensuelles):N2} €"
-            : "—";
-
-        // Charges : simple difference entre le brut et le net saisis.
-        TexteCharges.Text = brut is > 0 && net is > 0
-            ? $"{brut.Value - net.Value:N2} €"
-            : "—";
-
-        AfficherSalairesPeriodes();
-    }
-
-    /// <summary>
-    /// Precalcul des salaires : pour chaque periode, les heures accomplies
-    /// multipliees par le taux horaire. Le taux se deduit du salaire mensuel
-    /// et des heures mensualisees du contrat.
-    /// </summary>
-    private void AfficherSalairesPeriodes()
-    {
-        // Reference legale de 151,67 h, independante du contrat du client.
-        var heuresMensuelles = Mensualisation.Heures;
-
-        var brut = heuresMensuelles > 0 ? LireMontant(ChampSalaireBrut.Text) : null;
-        var net = heuresMensuelles > 0 ? LireMontant(ChampSalaireNet.Text) : null;
-
-        var tauxBrut = brut is > 0 ? (decimal?)((double)brut.Value / heuresMensuelles) : null;
-        var tauxNet = net is > 0 ? (decimal?)((double)net.Value / heuresMensuelles) : null;
-
-        AfficherTravaille(TexteTravailleSemaine, _heuresSemaine, _solidariteSemaine, _ferieSemaine, _congeSemaine, _maladieSemaine);
-        TexteBrutSemaine.Text = Montant(tauxBrut, _majoreesSemaine);
-        TexteNetSemaine.Text = Montant(tauxNet, _majoreesSemaine);
-
-        AfficherTravaille(TexteTravailleMois, _heuresMois, _solidariteMois, _ferieMois, _congeMois, _maladieMois);
-        TexteBrutMois.Text = Montant(tauxBrut, _majoreesMois);
-        TexteNetMois.Text = Montant(tauxNet, _majoreesMois);
-
-        AfficherTravaille(TexteTravailleAn, _heuresAnnee, _solidariteAnnee, _ferieAnnee, _congeAnnee, _maladieAnnee);
-        TexteBrutAn.Text = Montant(tauxBrut, _majoreesAnnee);
-        TexteNetAn.Text = Montant(tauxNet, _majoreesAnnee);
-
-        // Salaire moyen mensuel : le montant annuel reparti sur douze mois.
-        // Salaire contractuel : les montants saisis dans les tarifs, sans
-        // recalcul. Une moyenne sur l'annee n'aurait de sens que si elle
-        // etait complete, ce qui n'est pas le cas en debut d'activite.
-        RunSalaireBrut.Text = brut is null
-            ? "— brut  ·  "
-            : $"{brut.Value:N2} € brut  ·  ";
-
-        RunSalaireNet.Text = net is null
-            ? "— net"
-            : $"{net.Value:N2} € net";
-    }
-
-
-    /// <summary>
-    /// Heures travaillees, suivies des deux corrections qui menent au salaire.
-    ///
-    /// La solidarite se retire (travaillee, non payee), le ferie chome
-    /// s'ajoute (paye, non travaille). Chacun garde sa couleur, la meme que
-    /// dans la colonne DIF. Le signe evite toute ambiguite de lecture.
-    /// </summary>
-    private static void AfficherTravaille(
-        TextBlock cible,
-        TimeSpan travaille,
-        TimeSpan solidarite,
-        TimeSpan ferie,
-        TimeSpan conge,
-        TimeSpan maladie)
-    {
-        cible.Inlines.Clear();
-        cible.Inlines.Add(new Run(Durees.Formater(travaille)));
-
-        if (ferie > TimeSpan.Zero)
-        {
-            cible.Inlines.Add(new Run($" + ({Durees.Formater(ferie)}) férié")
-            {
-                Foreground = new SolidColorBrush(CouleurFerie)
-            });
-        }
-
-        if (conge > TimeSpan.Zero)
-        {
-            cible.Inlines.Add(new Run($" + ({Durees.Formater(conge)}) congé")
-            {
-                Foreground = new SolidColorBrush(CouleurConge)
-            });
-        }
-
-        if (maladie > TimeSpan.Zero)
-        {
-            cible.Inlines.Add(new Run($" + ({Durees.Formater(maladie)}) maladie")
-            {
-                Foreground = new SolidColorBrush(CouleurMaladie)
-            });
-        }
-
-        if (solidarite > TimeSpan.Zero)
-        {
-            cible.Inlines.Add(new Run($" − ({Durees.Formater(solidarite)}) solidarité")
-            {
-                Foreground = new SolidColorBrush(CouleurSolidarite)
-            });
-        }
-    }
-
-    private static string Montant(decimal? taux, TimeSpan heures) =>
-        taux is null || heures <= TimeSpan.Zero
-            ? "—"
-            : $"{(decimal)heures.TotalHours * taux.Value:N2} €";
-
-    /// <summary>
-    /// Montant calcule sur un equivalent en heures majorees, deja exprime en
-    /// heures decimales (1,25 pour une heure majoree de 25 %).
-    /// </summary>
-    private static string Montant(decimal? taux, double heures) =>
-        taux is null || heures <= 0
-            ? "—"
-            : $"{(decimal)heures * taux.Value:N2} €";
-
-    /// <summary>Lit un nombre decimal transmis par le serveur, 0 si illisible.</summary>
-    private static double EnNombre(string? texte) =>
-        double.TryParse(texte, NumberStyles.Any, CultureInfo.InvariantCulture, out var valeur)
-            ? valeur
-            : 0;
-
-    private static decimal? LireMontant(string texte)
-    {
-        var propre = texte.Replace(" ", string.Empty).Replace(",", ".");
-
-        return decimal.TryParse(propre, NumberStyles.Any, CultureInfo.InvariantCulture, out var valeur)
-            ? valeur
-            : null;
-    }
-
-    private static string FormaterMontant(decimal? montant) =>
-        montant is null ? string.Empty : montant.Value.ToString("0.00", CultureInfo.InvariantCulture);
-
-    // ------------------------------------------------------------------
-    // Bandeau d'erreur intégré
+    // Bandeau d'erreur integre
     // ------------------------------------------------------------------
 
     private void AfficherBandeau(string message)

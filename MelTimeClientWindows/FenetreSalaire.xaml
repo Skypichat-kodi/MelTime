@@ -1,0 +1,135 @@
+<Window x:Class="MelTime.ClientWindows.FenetreSalaire"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Mon salaire"
+        Icon="/app.ico"
+        Width="560"
+        SizeToContent="Height"
+        WindowStartupLocation="CenterOwner"
+        WindowStyle="None"
+        ResizeMode="NoResize"
+        ShowInTaskbar="False"
+        Background="{StaticResource Fond}"
+        Foreground="{StaticResource Texte}"
+        FontFamily="Segoe UI" FontSize="13"
+        KeyDown="Fenetre_KeyDown">
+
+    <Border Background="{StaticResource Surface}"
+            BorderBrush="{StaticResource Bordure}"
+            BorderThickness="1"
+            CornerRadius="12"
+            Padding="26,22"
+            MouseLeftButtonDown="ZoneDeplacement_MouseLeftButtonDown">
+
+        <StackPanel>
+
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+
+                <TextBlock Text="Mon salaire" FontSize="17" FontWeight="SemiBold"
+                           VerticalAlignment="Center" />
+
+                <Button Grid.Column="1" x:Name="BoutonFermer" Content="✕"
+                        Style="{StaticResource BoutonFantome}"
+                        Width="32" Height="28" Padding="0" FontSize="13"
+                        ToolTip="Fermer" Click="BoutonFermer_Click" />
+            </Grid>
+
+            <Grid Margin="0,18,0,0">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+
+                <!-- Saisie -->
+                <StackPanel Grid.Column="0">
+                    <TextBlock Text="SALAIRE BRUT MENSUEL" FontSize="10" FontWeight="SemiBold"
+                               Foreground="{StaticResource TexteSecondaire}" />
+
+                    <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
+                        <TextBox x:Name="ChampBrut" Width="110" FontSize="15" Padding="6,4"
+                                 TextAlignment="Right" VerticalContentAlignment="Center"
+                                 TextChanged="Champ_TextChanged" />
+                        <TextBlock Text="€" VerticalAlignment="Center" Margin="6,0,0,0" FontSize="15"
+                                   Foreground="{StaticResource TexteSecondaire}" />
+                    </StackPanel>
+
+                    <TextBlock Text="SALAIRE NET MENSUEL" FontSize="10" FontWeight="SemiBold"
+                               Margin="0,14,0,0"
+                               Foreground="{StaticResource TexteSecondaire}" />
+
+                    <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
+                        <TextBox x:Name="ChampNet" Width="110" FontSize="15" Padding="6,4"
+                                 TextAlignment="Right" VerticalContentAlignment="Center"
+                                 TextChanged="Champ_TextChanged" />
+                        <TextBlock Text="€" VerticalAlignment="Center" Margin="6,0,0,0" FontSize="15"
+                                   Foreground="{StaticResource TexteSecondaire}" />
+                    </StackPanel>
+
+                    <TextBlock Margin="0,14,0,0" FontSize="11" TextWrapping="Wrap"
+                               Foreground="{StaticResource TexteSecondaire}"
+                               Text="Ces montants restent sur votre compte et ne sont visibles par personne d'autre." />
+                </StackPanel>
+
+                <!-- Résultats -->
+                <Border Grid.Column="1" Background="{StaticResource Fond}"
+                        BorderBrush="{StaticResource Bordure}" BorderThickness="1"
+                        CornerRadius="8" Padding="14,12" VerticalAlignment="Top">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+
+                        <TextBlock Grid.Row="0" Grid.Column="0" Text="Prix de l'heure brut"
+                                   VerticalAlignment="Center"
+                                   Foreground="{StaticResource TexteSecondaire}" />
+                        <TextBlock Grid.Row="0" Grid.Column="1" x:Name="TextePrixBrut" Text="—" Margin="12,0,0,0"
+                                   FontWeight="SemiBold" Foreground="{StaticResource Accent}" />
+
+                        <TextBlock Grid.Row="1" Grid.Column="0" Text="Prix de l'heure net"
+                                   VerticalAlignment="Center" Margin="0,8,0,0"
+                                   Foreground="{StaticResource TexteSecondaire}" />
+                        <TextBlock Grid.Row="1" Grid.Column="1" x:Name="TextePrixNet" Text="—" Margin="12,8,0,0"
+                                   FontWeight="SemiBold"
+                                   Foreground="{StaticResource Accent}" />
+
+                        <TextBlock Grid.Row="2" Grid.Column="0" Text="Charges"
+                                   VerticalAlignment="Center" Margin="0,8,0,0"
+                                   Foreground="{StaticResource TexteSecondaire}" />
+                        <TextBlock Grid.Row="2" Grid.Column="1" x:Name="TexteCharges" Text="—" Margin="12,8,0,0"
+                                   FontWeight="SemiBold"
+                                   Foreground="{StaticResource Erreur}" />
+                    </Grid>
+                </Border>
+            </Grid>
+
+            <TextBlock Margin="0,14,0,0" FontSize="11"
+                       Foreground="{StaticResource TexteSecondaire}"
+                       Text="Le prix de l'heure se calcule sur 151,67 h par mois (35 h × 52 / 12)." />
+
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,20,0,0">
+                <Button x:Name="BoutonAnnuler" Content="Annuler"
+                        Width="110" Height="36" Margin="0,0,10,0"
+                        Background="{StaticResource SurfaceActive}"
+                        Foreground="{StaticResource Texte}"
+                        Click="BoutonAnnuler_Click" />
+
+                <Button x:Name="BoutonValider" Content="Valider"
+                        Width="120" Height="36"
+                        Style="{StaticResource BoutonAccent}"
+                        IsDefault="True"
+                        Click="BoutonValider_Click" />
+            </StackPanel>
+
+        </StackPanel>
+    </Border>
+</Window>
