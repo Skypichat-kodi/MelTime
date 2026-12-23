@@ -116,7 +116,9 @@ public partial class PageStats : ContentPage
                 FontSize = 11,
                 FontAttributes = colonne == 5 ? FontAttributes.Bold : FontAttributes.None,
                 LineBreakMode = LineBreakMode.NoWrap,
-                HorizontalTextAlignment = TextAlignment.Center,
+                // La colonne TRAVAILLE se lit a gauche, comme sur Windows :
+                // ses valeurs portent des suffixes de longueur variable.
+                HorizontalTextAlignment = colonne == 6 ? TextAlignment.Start : TextAlignment.Center,
                 TextColor = colonne switch
                 {
                     1 or 2 or 3 => CouleurSupplementaires,
@@ -148,7 +150,7 @@ public partial class PageStats : ContentPage
                 FontAttributes = FontAttributes.Bold,
                 TextColor = CouleurSecondaire,
                 LineBreakMode = LineBreakMode.NoWrap,
-                HorizontalTextAlignment = TextAlignment.Center
+                HorizontalTextAlignment = colonne == 6 ? TextAlignment.Start : TextAlignment.Center
             }
         };
 
