@@ -344,9 +344,11 @@ public sealed class BaseClient
             }
         }
 
-        // Une journee d'arret ou de conges est payee au volume prevu : on lui
-        // donne les horaires du modele, faute de quoi elle apparaitrait comme
-        // un manque par rapport au contrat.
+        // Une journee d'arret est payee au volume prevu : on lui donne les
+        // horaires du modele, faute de quoi elle apparaitrait comme un manque.
+        // Un conge suit la meme regle, mais sans recopier ses horaires : la
+        // journee n'est pas travaillee, et ses heures n'entrent ni dans le
+        // total ni dans les majorations.
         if (appliquerPriseEnCharge && semaine.Jours.Any(j => j.Maladie || j.Conge))
         {
             var modele = ChargerHorairesTypes().ModelePour(anneeIso, numero);
@@ -360,22 +362,28 @@ public sealed class BaseClient
             {
                 var jour = semaine.Jours[index];
 
-                if (!jour.Maladie && !jour.Conge)
+                if (jour.Maladie)
                 {
+                    jour.MaladieNonPayee = nonPayees.Contains(index);
+
+                    // Les horaires du modele ne servent qu'a completer une
+                    // journee qui n'en a pas : une saisie manuelle est conservee.
+                    if (modele is not null && index < modele.Length && !modele[index].EstVide
+                        && jour.Arrivee is null && jour.Depart is null)
+                    {
+                        jour.Arrivee = modele[index].Arrivee;
+                        jour.PauseDebut = modele[index].PauseDebut;
+                        jour.PauseFin = modele[index].PauseFin;
+                        jour.Depart = modele[index].Depart;
+                    }
+
                     continue;
                 }
 
-                jour.MaladieNonPayee = nonPayees.Contains(index);
-
-                // Les horaires du modele ne servent qu'a completer une journee
-                // qui n'en a pas : une saisie manuelle est conservee.
-                if (modele is not null && index < modele.Length && !modele[index].EstVide
-                    && jour.Arrivee is null && jour.Depart is null)
+                if (jour.Conge && modele is not null && index < modele.Length && !modele[index].EstVide)
                 {
-                    jour.Arrivee = modele[index].Arrivee;
-                    jour.PauseDebut = modele[index].PauseDebut;
-                    jour.PauseFin = modele[index].PauseFin;
-                    jour.Depart = modele[index].Depart;
+                    // Volume paye, retenu a part : ni total, ni majorations.
+                    jour.DureeConge = DureeDuModele(modele[index]);
                 }
             }
         }
@@ -609,10 +617,9 @@ public sealed class BaseClient
 
             foreach (var jour in semaine.Jours)
             {
-                // Un arret non pris en charge, comme un jour ferie chome,
-                // n'entre pas dans le total du mois : ce n'est pas du temps
-                // de travail effectif.
-                if (jour.MaladieNonPayee || jour.FeriePaye)
+                // Un arret non pris en charge, un jour ferie chome, un conge
+                // paye : rien de tout cela n'est du temps de travail effectif.
+                if (jour.MaladieNonPayee || jour.FeriePaye || jour.Conge)
                 {
                     continue;
                 }
@@ -640,7 +647,7 @@ public sealed class BaseClient
     /// Les semaines jamais saisies comptent avec le modele d'horaires, et
     /// avec le contrat de la fiche client, comme pour le total du mois.
     /// </summary>
-    public (TimeSpan Supplementaires, TimeSpan Manquantes, TimeSpan Total, int Conges, int Maladie, DetailMajorations Majorees, TimeSpan Paye, TimeSpan Solidarite, TimeSpan Ferie) SoldeCumule(int contratParDefautMinutes, DateOnly? debutContrat = null, int nombreDeSemaines = 52)
+    public (TimeSpan Supplementaires, TimeSpan Manquantes, TimeSpan Total, int Conges, int Maladie, DetailMajorations Majorees, TimeSpan Paye, TimeSpan Solidarite, TimeSpan Ferie, TimeSpan CongePaye) SoldeCumule(int contratParDefautMinutes, DateOnly? debutContrat = null, int nombreDeSemaines = 52)
     {
         var (anneeCourante, numeroCourant) = SemaineTravail.SemaineIsoDe(DateOnly.FromDateTime(DateTime.Today));
 
@@ -655,6 +662,7 @@ public sealed class BaseClient
         var paye = TimeSpan.Zero;
         var solidarite = TimeSpan.Zero;
         var ferie = TimeSpan.Zero;
+        var congePaye = TimeSpan.Zero;
         var majorees = DetailMajorations.Aucune;
 
         for (var decalage = nombreDeSemaines - 1; decalage >= 0; decalage--)
@@ -695,12 +703,13 @@ public sealed class BaseClient
             paye += semaine.TotalPaye;
             solidarite += semaine.TotalSolidarite;
             ferie += semaine.TotalFeriePaye;
+            congePaye += semaine.TotalCongePaye;
             majorees = majorees.Plus(semaine.Detail);
             conges += semaine.Jours.Count(j => j.Conge);
             maladie += semaine.Jours.Count(j => j.Maladie);
         }
 
-        return (supplementaires, manquantes, total, conges, maladie, majorees, paye, solidarite, ferie);
+        return (supplementaires, manquantes, total, conges, maladie, majorees, paye, solidarite, ferie, congePaye);
     }
 
     /// <summary>
@@ -709,11 +718,59 @@ public sealed class BaseClient
     /// </summary>
     /// <summary>
     /// Heures payees d'un mois : le travail effectif, moins les journees de
-    /// solidarite qui ne sont pas payees, plus les jours feries chomes qui le
-    /// sont. Ce sont elles qui produisent le salaire.
+    /// solidarite qui ne sont pas payees, plus les jours feries chomes et les
+    /// conges payes qui le sont. Ce sont elles qui produisent le salaire.
     /// </summary>
     public TimeSpan TotalDuMoisPaye(int annee, int mois) =>
-        TotalDuMois(annee, mois) - TotalDuMoisSolidarite(annee, mois) + TotalDuMoisFerie(annee, mois);
+        TotalDuMois(annee, mois) - TotalDuMoisSolidarite(annee, mois)
+        + TotalDuMoisFerie(annee, mois) + TotalDuMoisConge(annee, mois);
+
+    /// <summary>
+    /// Heures de conge paye d'un mois : payees, mais non travaillees. Elles
+    /// couvrent le contrat sans entrer dans le total du mois.
+    /// </summary>
+    public TimeSpan TotalDuMoisConge(int annee, int mois)
+    {
+        var premier = new DateOnly(annee, mois, 1);
+        var dernier = premier.AddMonths(1).AddDays(-1);
+
+        var semaines = new HashSet<(int AnneeIso, int Numero)>();
+
+        for (var jour = premier; jour <= dernier; jour = jour.AddDays(1))
+        {
+            semaines.Add(SemaineTravail.SemaineIsoDe(jour));
+        }
+
+        var types = ChargerHorairesTypes();
+        var total = TimeSpan.Zero;
+
+        foreach (var (anneeIso, numero) in semaines)
+        {
+            var semaine = Charger(anneeIso, numero);
+
+            if (semaine is null)
+            {
+                semaine = SemaineTravail.Creer(anneeIso, numero);
+                AppliquerModele(semaine, types.ModelePour(anneeIso, numero));
+                AppliquerFeries(semaine, types.ModelePour(anneeIso, numero));
+            }
+
+            foreach (var jour in semaine.Jours)
+            {
+                if (!jour.Conge || jour.MaladieNonPayee)
+                {
+                    continue;
+                }
+
+                if (jour.Date.Year == annee && jour.Date.Month == mois)
+                {
+                    total += jour.DureeTravaillee ?? jour.DureeConge;
+                }
+            }
+        }
+
+        return total;
+    }
 
     /// <summary>
     /// Heures de ferie chome d'un mois : payees, mais non travaillees. Elles
@@ -820,9 +877,10 @@ public sealed class BaseClient
     {
         var mensualisation = TimeSpan.FromHours(Mensualisation.Heures);
 
-        // Le ferie chome couvre le contrat, meme s'il ne compte pas comme
-        // travail effectif : il ne doit donc pas creuser le manque.
-        var couvert = TotalDuMois(annee, mois) + TotalDuMoisFerie(annee, mois);
+        // Le ferie chome et le conge paye couvrent le contrat, meme s'ils ne
+        // comptent pas comme travail effectif : ils ne doivent pas creuser
+        // le manque.
+        var couvert = TotalDuMois(annee, mois) + TotalDuMoisFerie(annee, mois) + TotalDuMoisConge(annee, mois);
 
         var manque = mensualisation - couvert;
 

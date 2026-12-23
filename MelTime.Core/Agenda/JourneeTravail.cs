@@ -49,6 +49,15 @@ public sealed class JourneeTravail
     public bool Conge { get; set; }
 
     /// <summary>
+    /// Volume horaire du conge paye, repris du calendrier.
+    ///
+    /// Un conge n'est pas du temps de travail effectif : ses champs d'horaires
+    /// restent vides, et seules ses heures payees sont retenues, pour les
+    /// totaux et l'affichage.
+    /// </summary>
+    public TimeSpan DureeConge { get; set; }
+
+    /// <summary>
     /// Journee de solidarite : elle est travaillee, mais les heures ne sont
     /// pas payees.
     ///

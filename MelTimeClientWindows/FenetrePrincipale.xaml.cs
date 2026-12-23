@@ -86,11 +86,19 @@ public partial class FenetrePrincipale : Window
     private TimeSpan _ferieMois;
     private TimeSpan _ferieAnnee;
 
+    // Heures de conge paye : payees, mais pas travaillees.
+    private TimeSpan _congeSemaine;
+    private TimeSpan _congeMois;
+    private TimeSpan _congeAnnee;
+
     /// <summary>Couleur de la solidarite, partagee avec la pastille de la colonne DIF.</summary>
     private static readonly Color CouleurSolidarite = Color.FromRgb(0xFF, 0xA5, 0x00);
 
     /// <summary>Couleur des jours feries chomes, comme la pastille de la colonne DIF.</summary>
     private static readonly Color CouleurFerie = Color.FromRgb(0x8E, 0x5B, 0xC8);
+
+    /// <summary>Couleur des conges payes, comme la pastille de la colonne DIF.</summary>
+    private static readonly Color CouleurConge = Color.FromRgb(0x00, 0x78, 0xD4);
 
     /// <summary>Pastilles d'etat, une par jour et par type d'absence.</summary>
     private readonly Ellipse[] _pastillesMaladie = new Ellipse[7];
@@ -852,6 +860,7 @@ public partial class FenetrePrincipale : Window
             _majoreesMois = EnNombre(total.HeuresMajorees);
             _solidariteMois = EnDuree(total.Solidarite);
             _ferieMois = EnDuree(total.Ferie);
+            _congeMois = EnDuree(total.CongePaye);
             AfficherSalairesPeriodes();
         }
         catch (Exception)
@@ -940,6 +949,7 @@ public partial class FenetrePrincipale : Window
             _majoreesAnnee = EnNombre(solde.HeuresMajorees);
             _solidariteAnnee = EnDuree(solde.Solidarite);
             _ferieAnnee = EnDuree(solde.Ferie);
+            _congeAnnee = EnDuree(solde.CongePaye);
             AfficherSalairesPeriodes();
         }
         catch (Exception)
@@ -1038,6 +1048,7 @@ public partial class FenetrePrincipale : Window
         _majoreesSemaine = modele.HeuresMajorees;
         _solidariteSemaine = modele.TotalSolidarite;
         _ferieSemaine = modele.TotalFeriePaye;
+        _congeSemaine = modele.TotalCongePaye;
         AfficherSalairesPeriodes();
 
         for (var jour = 0; jour < 7; jour++)
@@ -1049,17 +1060,22 @@ public partial class FenetrePrincipale : Window
             // sont pas accomplies : elles s'affichent en rouge, comme une
             // absence, pour qu'on ne les confonde pas avec du travail reel.
             var ferie = jour < _semaine.Jours.Count && _semaine.Jours[jour].Ferie;
+            var conge = jour < _semaine.Jours.Count && _semaine.Jours[jour].Conge;
 
             // Champs vides : la duree affichee vient de la journee, non du modele,
-            // pour que le ferie chome porte bien ses heures.
-            var duree = cellule.DureeTravaillee ?? (ferie ? cellule.DureeFerie : null);
+            // pour que le ferie chome et le conge portent bien leurs heures.
+            var duree = cellule.DureeTravaillee
+                ?? (ferie ? cellule.DureeFerie : conge ? cellule.DureeConge : null);
 
-            _travaille[jour].Text = chronologique
+            _travaille[jour].Text = chronologique || duree is not null
                 ? Durees.Formater(duree)
-                : duree is null ? "⚠" : Durees.Formater(duree);
+                : "⚠";
+
+            // Le conge est paye : sa duree garde la couleur du conge. Le ferie
+            // chome, lui, reste en rouge, comme une absence.
             _travaille[jour].Foreground = chronologique && !ferie
                 ? Palette("Accent")
-                : Palette("Erreur");
+                : conge ? new SolidColorBrush(CouleurConge) : Palette("Erreur");
 
             _travaille[jour].ToolTip = !chronologique
                 ? cellule.Valider().FirstOrDefault()
@@ -1111,6 +1127,14 @@ public partial class FenetrePrincipale : Window
                 && _semaine.Jours[jour].Ferie;
             modele.Jours[jour].DureeFerie = jour < _semaine.Jours.Count
                 && _semaine.Jours[jour].Ferie
+                && modele.Jours[jour].DureeTravaillee is null
+                    ? EnDuree(_semaine.Jours[jour].Travaille)
+                    : TimeSpan.Zero;
+
+            // Meme traitement pour un conge paye : champs vides, duree payee
+            // retenue a part.
+            modele.Jours[jour].DureeConge = jour < _semaine.Jours.Count
+                && _semaine.Jours[jour].Conge
                 && modele.Jours[jour].DureeTravaillee is null
                     ? EnDuree(_semaine.Jours[jour].Travaille)
                     : TimeSpan.Zero;
@@ -1786,15 +1810,15 @@ public partial class FenetrePrincipale : Window
         var tauxBrut = brut is > 0 ? (decimal?)((double)brut.Value / heuresMensuelles) : null;
         var tauxNet = net is > 0 ? (decimal?)((double)net.Value / heuresMensuelles) : null;
 
-        AfficherTravaille(TexteTravailleSemaine, _heuresSemaine, _solidariteSemaine, _ferieSemaine);
+        AfficherTravaille(TexteTravailleSemaine, _heuresSemaine, _solidariteSemaine, _ferieSemaine, _congeSemaine);
         TexteBrutSemaine.Text = Montant(tauxBrut, _majoreesSemaine);
         TexteNetSemaine.Text = Montant(tauxNet, _majoreesSemaine);
 
-        AfficherTravaille(TexteTravailleMois, _heuresMois, _solidariteMois, _ferieMois);
+        AfficherTravaille(TexteTravailleMois, _heuresMois, _solidariteMois, _ferieMois, _congeMois);
         TexteBrutMois.Text = Montant(tauxBrut, _majoreesMois);
         TexteNetMois.Text = Montant(tauxNet, _majoreesMois);
 
-        AfficherTravaille(TexteTravailleAn, _heuresAnnee, _solidariteAnnee, _ferieAnnee);
+        AfficherTravaille(TexteTravailleAn, _heuresAnnee, _solidariteAnnee, _ferieAnnee, _congeAnnee);
         TexteBrutAn.Text = Montant(tauxBrut, _majoreesAnnee);
         TexteNetAn.Text = Montant(tauxNet, _majoreesAnnee);
 
@@ -1823,7 +1847,8 @@ public partial class FenetrePrincipale : Window
         TextBlock cible,
         TimeSpan travaille,
         TimeSpan solidarite,
-        TimeSpan ferie)
+        TimeSpan ferie,
+        TimeSpan conge)
     {
         cible.Inlines.Clear();
         cible.Inlines.Add(new Run(Durees.Formater(travaille)));
@@ -1833,6 +1858,14 @@ public partial class FenetrePrincipale : Window
             cible.Inlines.Add(new Run($" + ({Durees.Formater(ferie)}) férié")
             {
                 Foreground = new SolidColorBrush(CouleurFerie)
+            });
+        }
+
+        if (conge > TimeSpan.Zero)
+        {
+            cible.Inlines.Add(new Run($" + ({Durees.Formater(conge)}) congé")
+            {
+                Foreground = new SolidColorBrush(CouleurConge)
             });
         }
 

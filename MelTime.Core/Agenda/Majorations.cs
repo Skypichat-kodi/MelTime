@@ -124,6 +124,13 @@ public static class Majorations
                 continue;
             }
 
+            // Un conge paye, pas davantage : il est paye, mais n'est pas du
+            // temps de travail effectif.
+            if (jour.Conge)
+            {
+                continue;
+            }
+
             var heures = (jour.DureeTravaillee ?? TimeSpan.Zero).TotalHours;
 
             if (heures <= 0)

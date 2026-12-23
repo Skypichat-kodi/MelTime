@@ -89,10 +89,10 @@ public sealed class SemaineTravail
 
             foreach (var jour in _jours)
             {
-                // Un arret non pris en charge, comme un jour ferie chome, garde
-                // ses horaires pour l'affichage mais ne compte pas comme temps
-                // de travail effectif.
-                if (jour.MaladieNonPayee || jour.FeriePaye)
+                // Un arret non pris en charge, un jour ferie chome ou un conge
+                // garde ses horaires pour l'affichage mais ne compte pas comme
+                // temps de travail effectif.
+                if (jour.MaladieNonPayee || jour.FeriePaye || jour.Conge)
                 {
                     continue;
                 }
@@ -150,17 +150,41 @@ public sealed class SemaineTravail
     }
 
     /// <summary>
-    /// Heures qui produisent le salaire : le travail effectif, moins la part
-    /// de solidarite qui n'est pas payee, plus les jours feries chomes qui le
-    /// sont.
+    /// Heures de conge paye de la semaine : payees, mais pas travaillees.
+    /// Elles couvrent le contrat sans entrer dans le total ni dans les
+    /// majorations.
     /// </summary>
-    public TimeSpan TotalPaye => TotalTravaille - TotalSolidarite + TotalFeriePaye;
+    public TimeSpan TotalCongePaye
+    {
+        get
+        {
+            var total = TimeSpan.Zero;
+
+            foreach (var jour in _jours)
+            {
+                if (jour.Conge && !jour.MaladieNonPayee)
+                {
+                    total += jour.DureeTravaillee ?? jour.DureeConge;
+                }
+            }
+
+            return total;
+        }
+    }
 
     /// <summary>
-    /// Heures qui couvrent le contrat : le travail effectif et les jours feries
-    /// chomes. C'est sur cette quantite que se mesure le manque.
+    /// Heures qui produisent le salaire : le travail effectif, moins la part
+    /// de solidarite qui n'est pas payee, plus les jours feries chomes et les
+    /// conges payes qui le sont.
     /// </summary>
-    public TimeSpan TotalCouvert => TotalTravaille + TotalFeriePaye;
+    public TimeSpan TotalPaye => TotalTravaille - TotalSolidarite + TotalFeriePaye + TotalCongePaye;
+
+    /// <summary>
+    /// Heures qui couvrent le contrat : le travail effectif, les jours feries
+    /// chomes et les conges payes. C'est sur cette quantite que se mesure le
+    /// manque.
+    /// </summary>
+    public TimeSpan TotalCouvert => TotalTravaille + TotalFeriePaye + TotalCongePaye;
 
     /// <summary>
     /// Heures effectuees au-dela du contrat hebdomadaire.

@@ -34,6 +34,9 @@ public sealed class SoldeApi
     /// <summary>Heures de ferie chome comprises dans la periode.</summary>
     public string Ferie { get; set; } = "00:00";
 
+    /// <summary>Heures de conge paye comprises dans la periode.</summary>
+    public string CongePaye { get; set; } = "00:00";
+
     /// <summary>
     /// Equivalent en heures non majorees sur la periode : les heures
     /// supplementaires comptent 1,10 ou 1,25, celles du dimanche 1,50.

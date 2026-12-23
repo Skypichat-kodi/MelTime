@@ -40,6 +40,12 @@ public sealed class SemaineApi
     /// </summary>
     public string Ferie { get; set; } = "00:00";
 
+    /// <summary>
+    /// Heures de conge paye comprises dans la periode : payees, mais non
+    /// travaillees. Elles ne comptent ni dans le total, ni dans les majorations.
+    /// </summary>
+    public string CongePaye { get; set; } = "00:00";
+
     /// <summary>Heures au-dela du contrat de la semaine, par exemple « 05:00 ».</summary>
     public string HeuresSupplementaires { get; set; } = "00:00";
 
@@ -71,6 +77,7 @@ public sealed class SemaineApi
             ContratHebdomadaireMinutes = semaine.ContratHebdomadaireMinutes,
             TotalTravaille = Durees.Formater(semaine.TotalTravaille),
             Ferie = Durees.Formater(semaine.TotalFeriePaye),
+            CongePaye = Durees.Formater(semaine.TotalCongePaye),
             HeuresSupplementaires = Durees.Formater(semaine.HeuresSupplementaires()),
             HeuresMajorees = semaine.HeuresMajorees,
             SupDix = Durees.Formater(semaine.Detail.DureeDix),
@@ -95,9 +102,11 @@ public sealed class SemaineApi
                 PauseDebut = EnTexte(jour.PauseDebut),
                 PauseFin = EnTexte(jour.PauseFin),
                 Depart = EnTexte(jour.Depart),
-                // Un ferie chome n'a pas d'horaires : sa duree affichee vient du
-                // calendrier, et le client la colore en rouge.
-                Travaille = Durees.Formater(jour.DureeTravaillee ?? (jour.FeriePaye ? jour.DureeFerie : null))
+                // Un ferie chome ou un conge n'a pas d'horaires : sa duree affichee
+                // vient du calendrier, et le client la colore.
+                Travaille = Durees.Formater(
+                    jour.DureeTravaillee
+                    ?? (jour.FeriePaye ? jour.DureeFerie : jour.Conge ? jour.DureeConge : null))
             });
         }
 
