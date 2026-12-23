@@ -1,6 +1,6 @@
 # MelTime — tâches à venir
 
-État au 30 novembre 2026, version **1.0.1-51**.
+État au 23 décembre 2026, version **1.2.0**.
 
 ---
 

@@ -18,14 +18,19 @@ supplémentaires ; en dessous du contrat, les manques. Les deux se cumulent sép
 sans jamais se compenser d'une semaine à l'autre.
 
 **Statistiques** — par semaine, par mois et sur 52 semaines glissantes : heures
-supplémentaires, heures manquantes, différence, et le précalcul des montants brut et net
-selon les salaires enregistrés.
+supplémentaires à 10 % et à 25 %, heures du dimanche à 50 %, heures manquantes,
+différence, heures travaillées, et les montants brut et net selon les salaires enregistrés.
 
 **Horaires par défaut** — jusqu'à cinq modèles (A à E), qui alternent d'une semaine à
 l'autre à partir d'une semaine de départ. Ils préremplissent les semaines jamais saisies.
 
-**Absences** — congés payés et arrêts maladie. Une journée d'absence est payée au volume
-prévu : elle ne crée aucun manque par rapport au contrat.
+**Absences** — congés payés, arrêts maladie, journée de solidarité et jours fériés.
+Un férié chômé, un congé ou un arrêt sont payés au volume prévu sans créer de manque ;
+ils ne comptent pas comme temps de travail effectif et ne produisent pas de majoration.
+Les congés s'acquièrent du 1ᵉʳ juin au 31 mai, à raison de 2,5 jours par mois.
+
+**Export PDF** — la semaine affichée s'imprime en A4 paysage, depuis les deux clients
+(ouverture directe dans le lecteur sur Windows, impression système sur Android).
 
 **Rappels d'horaires sur Android** — notification cinq minutes avant et à l'heure précise
 de chaque changement de la journée : arrivée, pause, reprise, départ. Elles arrivent
@@ -97,8 +102,8 @@ La version provient de **GitVersion**, qui lit l'historique et les tags Git. Pub
 version revient à poser un tag :
 
 ```
-git tag -a v1.1.0 -m "Version 1.1.0"
-git push origin v1.1.0
+git tag -a v1.2.0 -m "Version 1.2.0"
+git push origin v1.2.0
 ```
 
 ---
@@ -174,4 +179,4 @@ Le logiciel est fourni en l'état, sans garantie d'aucune sorte.
 
 ## État du projet
 
-Version **1.0.0**. Les tâches restantes sont consignées dans [TODO.md](TODO.md).
+Version **1.2.0**. Les tâches restantes sont consignées dans [TODO.md](TODO.md).
