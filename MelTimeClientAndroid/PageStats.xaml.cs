@@ -56,22 +56,25 @@ public partial class PageStats : ContentPage
 
     private void ConstruireTableau()
     {
-        // Periode : un simple mot, donc une colonne etroite.
-        Tableau.ColumnDefinitions.Add(new ColumnDefinition(new GridLength(74)));
+        // Le tableau defile horizontalement : toutes les colonnes ont donc une
+        // largeur fixe, sans quoi le defilement n'aurait rien a faire defiler.
 
-        // Les cinq colonnes de durees courtes se partagent la place restante.
+        // Periode : un simple mot, donc une colonne etroite.
+        Tableau.ColumnDefinitions.Add(new ColumnDefinition(new GridLength(80)));
+
+        // Les cinq colonnes de durees courtes.
         for (var colonne = 1; colonne <= 5; colonne++)
         {
-            Tableau.ColumnDefinitions.Add(new ColumnDefinition(GridLength.Star));
+            Tableau.ColumnDefinitions.Add(new ColumnDefinition(new GridLength(70)));
         }
 
-        // Travaille : largeur fixe, car elle peut porter deux valeurs
-        // (« 119:45 + (4:45) ») que l'on ne veut pas voir tronquees.
-        Tableau.ColumnDefinitions.Add(new ColumnDefinition(new GridLength(132)));
+        // Travaille : large, car elle peut porter plusieurs valeurs
+        // (« 32:00 + (07:00) conge − (04:45) solidarite »).
+        Tableau.ColumnDefinitions.Add(new ColumnDefinition(new GridLength(360)));
 
-        // Brut et net : montants, ils se partagent le reste.
-        Tableau.ColumnDefinitions.Add(new ColumnDefinition(GridLength.Star));
-        Tableau.ColumnDefinitions.Add(new ColumnDefinition(GridLength.Star));
+        // Brut et net : montants.
+        Tableau.ColumnDefinitions.Add(new ColumnDefinition(new GridLength(90)));
+        Tableau.ColumnDefinitions.Add(new ColumnDefinition(new GridLength(90)));
 
         // Quatre lignes seulement : les trois periodes et leurs en-tetes.
         // Les absences et le salaire moyen ajoutent les leurs au moment voulu.
