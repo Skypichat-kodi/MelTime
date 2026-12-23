@@ -55,11 +55,14 @@ public sealed class SoldeApi
     /// <summary>Heures du dimanche majorees de 50 % sur la periode.</summary>
     public string Dimanche { get; set; } = "00:00";
 
-    /// <summary>Jours de conges payes pris sur la periode.</summary>
+    /// <summary>Jours de conges payes pris sur la periode d'acquisition en cours (1er juin - 31 mai).</summary>
     public int CongesPris { get; set; }
 
-    /// <summary>Jours de conges payes acquis, soit cinq semaines ouvrees.</summary>
-    public int CongesAcquis { get; set; } = 25;
+    /// <summary>
+    /// Jours acquis depuis le 1er juin : 2,5 par mois entier, plafonnes a 25.
+    /// Peut etre un demi-jour (17,5 par exemple).
+    /// </summary>
+    public double CongesAcquis { get; set; } = 25;
 
     /// <summary>Jours d'arret maladie sur la periode.</summary>
     public int JoursMaladie { get; set; }

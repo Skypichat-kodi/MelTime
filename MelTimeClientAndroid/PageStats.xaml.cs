@@ -393,12 +393,15 @@ public partial class PageStats : ContentPage
             : 0;
 
     /// <summary>Les absences s'ajoutent sous les heures, sur fond distinct.</summary>
-    private void AjouterAbsences(int congesPris, int congesAcquis, int joursMaladie)
+    private void AjouterAbsences(int congesPris, double congesAcquis, int joursMaladie)
     {
         Tableau.RowDefinitions.Add(new RowDefinition(GridLength.Auto));
         Tableau.RowDefinitions.Add(new RowDefinition(GridLength.Auto));
 
-        AjouterLigneAbsence(4, "Congés", $"{congesPris} / {congesAcquis}");
+        // Peut etre un demi-jour (17,5) : on n'affiche pas la decimale inutile.
+        var acquis = congesAcquis.ToString("0.#", CultureInfo.GetCultureInfo("fr-FR"));
+
+        AjouterLigneAbsence(4, "Congés", $"{congesPris} / {acquis}");
         AjouterLigneAbsence(5, "Maladie", $"{joursMaladie} j");
     }
 

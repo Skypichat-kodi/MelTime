@@ -3,7 +3,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="Mon contrat"
         Icon="/app.ico"
-        Width="540"
+        Width="660"
         SizeToContent="Height"
         WindowStartupLocation="CenterOwner"
         WindowStyle="None"
@@ -16,20 +16,6 @@
 
     <!-- Le selecteur de date de Windows reste clair par defaut : on lui
 donnes les couleurs du theme, sinon il jure au milieu de la fenetre. -->
-    <Window.Resources>
-        <Style TargetType="DatePicker">
-            <Setter Property="Background" Value="{StaticResource Surface}" />
-            <Setter Property="Foreground" Value="{StaticResource Texte}" />
-            <Setter Property="BorderBrush" Value="{StaticResource Bordure}" />
-        </Style>
-
-        <Style TargetType="DatePickerTextBox">
-            <Setter Property="Background" Value="{StaticResource Surface}" />
-            <Setter Property="Foreground" Value="{StaticResource Texte}" />
-            <Setter Property="BorderBrush" Value="{StaticResource Bordure}" />
-            <Setter Property="CaretBrush" Value="{StaticResource Texte}" />
-        </Style>
-    </Window.Resources>
 
     <Border Background="{StaticResource Surface}"
             BorderBrush="{StaticResource Bordure}"
@@ -86,10 +72,11 @@ donnes les couleurs du theme, sinon il jure au milieu de la fenetre. -->
                            Foreground="{StaticResource TexteSecondaire}" />
 
                 <StackPanel Grid.Row="1" Grid.Column="1" Orientation="Horizontal" Margin="0,12,0,0">
-                    <DatePicker x:Name="ChampDebut" Width="160" VerticalAlignment="Center"
-                                Background="{StaticResource Surface}"
-                                Foreground="{StaticResource Texte}"
-                                BorderBrush="{StaticResource Bordure}" />
+                    <!-- Trois listes plutot qu'un calendrier : le calendrier de
+                         Windows reste clair et jure avec le thème sombre. -->
+                    <ComboBox x:Name="ChoixJour" Width="64" ToolTip="Jour" />
+                    <ComboBox x:Name="ChoixMois" Width="130" Margin="6,0,0,0" ToolTip="Mois" />
+                    <ComboBox x:Name="ChoixAnnee" Width="88" Margin="6,0,0,0" ToolTip="Année" />
 
                     <Button x:Name="BoutonEffacer" Content="Effacer" Width="90" Margin="10,0,0,0"
                             Height="32"

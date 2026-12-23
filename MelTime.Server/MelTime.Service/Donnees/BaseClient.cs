@@ -527,7 +527,38 @@ public sealed class BaseClient
     }
 
     /// <summary>
-    /// Nombre de jours de conges payes poses sur les 52 dernieres semaines.
+    /// Nombre de jours de conges payes pris dans la periode d'acquisition en
+    /// cours : du 1er juin au 31 mai. Seules les semaines enregistrees comptent,
+    /// et seulement jusqu'a aujourd'hui.
+    /// </summary>
+    public int CompterCongesPeriode(DateOnly? reference = null)
+    {
+        var aujourdhui = reference ?? DateOnly.FromDateTime(DateTime.Today);
+        var debut = Conges.DebutPeriode(aujourdhui);
+
+        var (anneeDebut, numeroDebut) = SemaineTravail.SemaineIsoDe(debut);
+        var lundi = SemaineTravail.LundiDeLaSemaine(anneeDebut, numeroDebut);
+
+        var jours = 0;
+
+        for (var courant = lundi; courant <= aujourdhui; courant = courant.AddDays(7))
+        {
+            var (anneeIso, numero) = SemaineTravail.SemaineIsoDe(courant);
+
+            var semaine = Charger(anneeIso, numero);
+
+            if (semaine is null)
+            {
+                continue;
+            }
+
+            jours += semaine.Jours.Count(j => j.Conge && j.Date >= debut && j.Date <= aujourdhui);
+        }
+
+        return jours;
+    }
+
+    /// <summary>Nombre de jours de conges payes poses sur les 52 dernieres semaines.</summary>
     /// Seules les semaines enregistrees peuvent en contenir : une semaine
     /// jamais saisie n'a pas de conge.
     /// </summary>

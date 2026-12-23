@@ -149,7 +149,8 @@ public partial class FenetreStatistiques : Window
             TexteDimancheAn.Text = solde.Dimanche;
             TexteManqueAn.Text = solde.Manquantes;
 
-            TexteConges.Text = $"Congés {solde.CongesPris}/{solde.CongesAcquis}";
+            var acquis = solde.CongesAcquis.ToString("0.#", CultureInfo.GetCultureInfo("fr-FR"));
+            TexteConges.Text = $"Congés {solde.CongesPris}/{acquis}";
             TexteMaladie.Text = $"Maladie {solde.JoursMaladie} j";
 
             AfficherDifference(

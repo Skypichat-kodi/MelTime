@@ -244,8 +244,8 @@ public sealed class ServeurHttp
                         SupDix = Durees.Formater(majorees.DureeDix),
                         SupVingtCinq = Durees.Formater(majorees.DureeVingtCinq),
                         Dimanche = Durees.Formater(majorees.DureeDimanche),
-                        CongesPris = conges,
-                        CongesAcquis = 25,
+                        CongesPris = BaseDuClient(client.Id).CompterCongesPeriode(),
+                        CongesAcquis = Conges.Acquis(DateOnly.FromDateTime(DateTime.Today)),
                         JoursMaladie = maladie
                     });
                     return;

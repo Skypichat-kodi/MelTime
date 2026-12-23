@@ -34,8 +34,7 @@ public partial class FenetreContrat : Window
             ThemeSombre.ArrondirCoins(this);
         };
 
-        RemplirListes();
-
+        ChargerListes();
         Loaded += async (_, _) => await ChargerAsync();
     }
 
@@ -48,7 +47,7 @@ public partial class FenetreContrat : Window
     /// <summary>Vrai quand l'utilisateur a valide et que tout est enregistre.</summary>
     public bool Enregistre { get; private set; }
 
-    private void RemplirListes()
+    private void ChargerListes()
     {
         for (var heures = 0; heures <= 60; heures++)
         {
@@ -63,6 +62,27 @@ public partial class FenetreContrat : Window
         ChoixCarence.Items.Add("Jamais");
         ChoixCarence.Items.Add("À chaque arrêt");
         ChoixCarence.Items.Add("Une fois par an");
+
+        // Jour, mois et annee : un calendrier WPF resterait clair et jurerait
+        // avec le theme sombre de la fenetre.
+        for (var jour = 1; jour <= 31; jour++)
+        {
+            ChoixJour.Items.Add(jour);
+        }
+
+        foreach (var mois in new[]
+                 {
+                     "janvier", "février", "mars", "avril", "mai", "juin",
+                     "juillet", "août", "septembre", "octobre", "novembre", "décembre"
+                 })
+        {
+            ChoixMois.Items.Add(mois);
+        }
+
+        for (var annee = 1970; annee <= DateTime.Today.Year + 1; annee++)
+        {
+            ChoixAnnee.Items.Add(annee);
+        }
     }
 
     private async Task ChargerAsync()
@@ -73,7 +93,7 @@ public partial class FenetreContrat : Window
         ChoixHeures.SelectedItem = Math.Clamp(_profil.ContratHebdomadaireMinutes / 60, 0, 60);
         ChoixMinutes.SelectedItem = Math.Clamp(_profil.ContratHebdomadaireMinutes % 60, 0, 59);
 
-        ChampDebut.SelectedDate = _profil.DebutContrat?.ToDateTime(TimeOnly.MinValue);
+        AfficherDate(_profil.DebutContrat);
 
         try
         {
@@ -96,7 +116,38 @@ public partial class FenetreContrat : Window
     private void BoutonEffacer_Click(object sender, RoutedEventArgs e)
     {
         _dateEffacee = true;
-        ChampDebut.SelectedDate = null;
+        AfficherDate(null);
+    }
+
+    /// <summary>Selectionne la date dans les trois listes, ou les vide.</summary>
+    private void AfficherDate(DateOnly? date)
+    {
+        if (date is { } d)
+        {
+            ChoixJour.SelectedIndex = d.Day - 1;
+            ChoixMois.SelectedIndex = d.Month - 1;
+            ChoixAnnee.SelectedItem = d.Year;
+        }
+        else
+        {
+            ChoixJour.SelectedIndex = -1;
+            ChoixMois.SelectedIndex = -1;
+            ChoixAnnee.SelectedIndex = -1;
+        }
+    }
+
+    /// <summary>Relit la date choisie, ou null si les trois listes ne sont pas remplies.</summary>
+    private DateOnly? LireDate()
+    {
+        if (ChoixJour.SelectedIndex < 0 || ChoixMois.SelectedIndex < 0 || ChoixAnnee.SelectedItem is not int annee)
+        {
+            return null;
+        }
+
+        var mois = ChoixMois.SelectedIndex + 1;
+        var jour = Math.Min(ChoixJour.SelectedIndex + 1, DateTime.DaysInMonth(annee, mois));
+
+        return new DateOnly(annee, mois, jour);
     }
 
     private async void BoutonValider_Click(object sender, RoutedEventArgs e)
@@ -105,11 +156,9 @@ public partial class FenetreContrat : Window
         var minutes = ChoixMinutes.SelectedItem is int m ? m : 0;
         var contrat = heures * 60 + minutes;
 
-        DateOnly? debut = _dateEffacee
-            ? null
-            : ChampDebut.SelectedDate is DateTime date
-                ? DateOnly.FromDateTime(date)
-                : _profil.DebutContrat;
+        var saisie = LireDate();
+
+        DateOnly? debut = saisie ?? (_dateEffacee ? null : _profil.DebutContrat);
 
         try
         {
