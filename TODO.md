@@ -4,12 +4,26 @@
 
 ---
 
-## Prochaine étape — demandée le 30 novembre 2026
+## Prochaine étape
 
-### Export PDF pour impression
+### Congés — réduire l'acquisition selon les absences
 
-Produire un document imprimable de la feuille de temps, à remettre à l'employeur
-ou à conserver.
+Aujourd'hui l'acquisition est forfaitaire : 2,5 jours par mois entier écoulé
+depuis le 1er juin, plafonnée à 25, sans regarder ce qui a été réellement
+accompli pendant la période.
+
+En droit, certains jours ne produisent pas d'acquisition : arrêt maladie,
+arrivée en cours de période, absence non assimilée à du travail effectif.
+
+- [ ] Décider quelles absences réduisent l'acquisition (maladie, congé sans
+      solde, arrivée en cours de période…)
+- [ ] Calculer l'acquisition au prorata des jours réellement travaillés
+      sur la période du 1er juin au 31 mai
+- [ ] Vérifier que le solde affiché reste lisible en cours de période
+
+---
+
+## Export PDF pour impression (fait le 14 décembre 2026)
 
 - [ ] Choisir le périmètre : un mois civil, une semaine, ou les deux
 - [ ] Contenu attendu : jours, horaires, durées, totaux, majorations,
