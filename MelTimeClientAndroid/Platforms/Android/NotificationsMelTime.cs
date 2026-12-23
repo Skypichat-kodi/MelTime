@@ -77,7 +77,23 @@ public static class NotificationsMelTime
             constructeur.SetContentTitle("MelTime");
             constructeur.SetContentText(texte);
             constructeur.SetStyle(new NotificationCompat.BigTextStyle().BigText(texte));
-            constructeur.SetSmallIcon(Resource.Mipmap.appicon);
+
+            // Petite icone : Android exige un dessin monochrome. L'icone
+            // coloree de l'application n'y convient pas — le systeme la remplace
+            // alors par un visuel par defaut (.NET), et « Lien avec Windows »
+            // le recopie sur le PC.
+            constructeur.SetSmallIcon(Resource.Drawable.ic_stat_meltime);
+
+            // Grande icone : le logo MelTime. C'est elle que les PC affichent
+            // quand la notification est reprise par « Lien avec Windows ».
+            var logo = Android.Graphics.BitmapFactory.DecodeResource(
+                contexte.Resources, Resource.Drawable.meltime_logo);
+
+            if (logo is not null)
+            {
+                constructeur.SetLargeIcon(logo);
+            }
+
             constructeur.SetPriority(NotificationCompat.PriorityHigh);
             constructeur.SetAutoCancel(true);
 
