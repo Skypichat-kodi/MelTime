@@ -22,6 +22,8 @@ public sealed class TotalMoisApi
 
     /// <summary>Heures de conge paye comprises dans la periode.</summary>
     public string CongePaye { get; set; } = "00:00";
+    /// <summary>Heures d arret maladie prises en charge sur la periode.</summary>
+    public string MaladiePayee { get; set; } = "00:00";
 
     /// <summary>Heures faites au-dela de 35 h pendant le mois.</summary>
     public string Supplementaires { get; set; } = "00:00";

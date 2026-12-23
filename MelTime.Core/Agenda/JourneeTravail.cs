@@ -42,6 +42,15 @@ public sealed class JourneeTravail
     public bool MaladieNonPayee { get; set; }
 
     /// <summary>
+    /// Volume horaire de l'arret maladie, repris du calendrier.
+    ///
+    /// Un arret n'est pas du temps de travail effectif : ses champs d'horaires
+    /// restent vides, et seules ses heures sont retenues, pour les totaux et
+    /// l'affichage. Zero si la journee n'en porte pas.
+    /// </summary>
+    public TimeSpan DureeMaladie { get; set; }
+
+    /// <summary>
     /// Journee de conges payes. Comme l'arret maladie, elle n'est pas
     /// travaillee mais reste payee au volume prevu : elle ne cree donc
     /// aucun manque par rapport au contrat.

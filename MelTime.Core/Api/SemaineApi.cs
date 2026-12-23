@@ -46,6 +46,12 @@ public sealed class SemaineApi
     /// </summary>
     public string CongePaye { get; set; } = "00:00";
 
+    /// <summary>
+    /// Heures d arret maladie prises en charge : payees, mais non travaillees.
+    /// Elles ne comptent ni dans le total, ni dans les majorations.
+    /// </summary>
+    public string MaladiePayee { get; set; } = "00:00";
+
     /// <summary>Heures au-dela du contrat de la semaine, par exemple « 05:00 ».</summary>
     public string HeuresSupplementaires { get; set; } = "00:00";
 
@@ -78,6 +84,7 @@ public sealed class SemaineApi
             TotalTravaille = Durees.Formater(semaine.TotalTravaille),
             Ferie = Durees.Formater(semaine.TotalFeriePaye),
             CongePaye = Durees.Formater(semaine.TotalCongePaye),
+            MaladiePayee = Durees.Formater(semaine.TotalMaladiePayee),
             HeuresSupplementaires = Durees.Formater(semaine.HeuresSupplementaires()),
             HeuresMajorees = semaine.HeuresMajorees,
             SupDix = Durees.Formater(semaine.Detail.DureeDix),

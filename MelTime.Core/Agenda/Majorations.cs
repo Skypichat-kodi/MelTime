@@ -131,6 +131,12 @@ public static class Majorations
                 continue;
             }
 
+            // Un arret maladie non plus, qu'il soit pris en charge ou non.
+            if (jour.Maladie)
+            {
+                continue;
+            }
+
             var heures = (jour.DureeTravaillee ?? TimeSpan.Zero).TotalHours;
 
             if (heures <= 0)

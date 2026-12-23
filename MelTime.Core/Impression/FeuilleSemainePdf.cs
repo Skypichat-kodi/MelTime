@@ -224,6 +224,7 @@ public static class FeuilleSemainePdf
         var solidarite = EnDuree(semaine.Solidarite);
         var ferie = EnDuree(semaine.Ferie);
         var conge = EnDuree(semaine.CongePaye);
+        var maladie = EnDuree(semaine.MaladiePayee);
 
         // Bloc 1 : le travail effectif, suivi des corrections signees.
         // La meme presentation que dans les clients, pour qu'une feuille
@@ -257,6 +258,18 @@ public static class FeuilleSemainePdf
             note += 92;
         }
 
+        if (maladie > TimeSpan.Zero)
+        {
+            pdf.Texte(
+                note,
+                y + 34,
+                $"+ ({Durees.Formater(maladie)}) maladie",
+                9,
+                couleur: Couleur.Rouge);
+
+            note += 92;
+        }
+
         if (solidarite > TimeSpan.Zero)
         {
             pdf.Texte(
@@ -282,7 +295,7 @@ public static class FeuilleSemainePdf
         // Bloc 3 : le manque au contrat. Le ferie chome couvre le contrat,
         // meme s'il n'est pas du travail effectif.
         var contrat = TimeSpan.FromMinutes(semaine.ContratHebdomadaireMinutes);
-        var couvert = travaille + ferie + conge;
+        var couvert = travaille + ferie + conge + maladie;
         var manque = couvert < contrat ? contrat - couvert : TimeSpan.Zero;
 
         pdf.Texte(Marge + 620, y + 12, "Manque", 10, couleur: Couleur.TexteSecondaire);
